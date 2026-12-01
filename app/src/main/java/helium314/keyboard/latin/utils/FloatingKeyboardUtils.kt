@@ -41,12 +41,10 @@ object FloatingKeyboardUtils {
     fun setFloating(view: View?) {
         val lp = view?.layoutParams as? ViewGroup.MarginLayoutParams ?: return
         view.getWindowVisibleDisplayFrame(windowFrame)
-        // On Android 15+ (edge-to-edge) getWindowVisibleDisplayFrame includes the area behind the navbar, so we remove it here
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            val navBarBottom = ViewCompat.getRootWindowInsets(view)
-                ?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
-            windowFrame.bottom -= navBarBottom
-        }
+        val navBarBottom = ViewCompat.getRootWindowInsets(view)
+            ?.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.systemGestures())?.bottom ?: 0
+        val bottomSafetyMargin = navBarBottom.coerceAtLeast(8.dpToPx(view.resources))
+        windowFrame.bottom = (windowFrame.bottom - bottomSafetyMargin).coerceAtLeast(windowFrame.top + 1)
         extraHeight = getSuggestionStripHeight(view) + getFloatingHandleHeight(view.resources)
         val (x, y) = readPosition(
 
@@ -136,20 +134,14 @@ object FloatingKeyboardUtils {
 
     @JvmStatic
     fun readPosition(context: Context, maxX: Int, maxY: Int): Pair<Int, Int> {
-        // got a crash report where max was < 0 -> probably some crap like visibleDisplayFrame size 0
-        val maxX = maxX.coerceAtLeast(0)
-        val maxY = maxY.coerceAtLeast(0)
         val width = context.resources.displayMetrics.widthPixels
-                val x = context.prefs().getInt(Settings.PREF_FLOATING_POS_X_PREFIX + width, width / 2)
-        val y = context.prefs().getInt(Settings.PREF_FLOATING_POS_Y_PREFIX + width, context.resources.displayMetrics.heightPixels / 2)
-        if (context.prefs().getBoolean(Defaults.KEY_FLOATING_PERSISTENT_POS, Defaults.PREF_FLOATING_PERSISTENT_POS)) {
-            if (maxX > 0 && maxY > 0) {
-                return x.coerceIn(0, maxX) to y.coerceIn(0, maxY)
-            }
+        val defaultX = ((width - Settings.getValues().mFloatingWidth) / 2).coerceAtLeast(0)
+        val defaultY = (context.resources.displayMetrics.heightPixels / 2).coerceAtLeast(0)
+        val x = context.prefs().getInt(Settings.PREF_FLOATING_POS_X_PREFIX + width, defaultX)
+        val y = context.prefs().getInt(Settings.PREF_FLOATING_POS_Y_PREFIX + width, defaultY)
+        if (maxX <= 0 || maxY <= 0) {
             return x.coerceAtLeast(0) to y.coerceAtLeast(0)
         }
-        if (x > maxX || y > maxY)
-            savePosition(context, maxX, maxY)
         return x.coerceIn(0, maxX) to y.coerceIn(0, maxY)
     }
 
@@ -189,10 +181,9 @@ object FloatingKeyboardUtils {
                 setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    if (context.prefs().getBoolean(Defaults.KEY_FLOATING_PERSISTENT_POS, Defaults.PREF_FLOATING_PERSISTENT_POS)) {
-                        positionX = lp.leftMargin.toFloat()
-                        positionY = lp.topMargin.toFloat()
-                    }
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    positionX = lp.leftMargin.toFloat()
+                    positionY = lp.topMargin.toFloat()
                     startX = event.rawX
                     startY = event.rawY
                     true

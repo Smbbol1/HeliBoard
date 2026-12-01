@@ -17,6 +17,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import helium314.keyboard.event.HapticEvent
+import helium314.keyboard.keyboard.KeyboardElement
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
@@ -71,7 +72,7 @@ object FloatingKeyboardUtils {
             }
         }
 
-        view.findViewById<View>(R.id.keyboard_view_wrapper)?.isGone = isCompactFloating || Settings.getInstance().readShowToolbarOnly()
+        view.findViewById<View>(R.id.keyboard_view_wrapper)?.isGone = shouldHideKeys || Settings.getInstance().readShowToolbarOnly()
         view.findViewById<ImageView>(R.id.toggle_keys_handle)?.apply {
             setImageResource(if (isCompactFloating) R.drawable.ic_dpad_down else R.drawable.ic_dpad_up)
             Settings.getValues().mColors.setColor(this, ColorType.TOOL_BAR_KEY)
@@ -89,6 +90,7 @@ object FloatingKeyboardUtils {
         view.findViewById<View>(R.id.float_handle_container)?.isVisible = true
         view.findViewById<ImageView>(R.id.drag_handle)?.setDragListener(view)
         view.findViewById<ImageView>(R.id.resize_handle)?.setResizeListener(lp)
+        view.findViewById<View>(R.id.suggestions_strip_toolbar_key)?.setLongPressDragListener(view)
     }
 
     @JvmStatic
@@ -105,6 +107,10 @@ object FloatingKeyboardUtils {
         isCompactFloating = false
         view.findViewById<View>(R.id.keyboard_view_wrapper)?.isGone = Settings.getInstance().readShowToolbarOnly()
         view.findViewById<View>(R.id.float_handle_container)?.isGone = true
+        view.findViewById<View>(R.id.suggestions_strip_toolbar_key)?.apply {
+            setOnLongClickListener(null)
+            setOnTouchListener(null)
+        }
         applyFloatingRoundedCorners(view, false)
     }
 
@@ -255,6 +261,65 @@ object FloatingKeyboardUtils {
         }
     }
 
+    @SuppressLint("ClickableViewAccessibility")
+    private fun View.setLongPressDragListener(view: View) {
+        val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        var startX = 0f
+        var startY = 0f
+        var positionX = 0f
+        var positionY = 0f
+        var isDragging = false
+
+        isLongClickable = true
+        setOnLongClickListener {
+            if (!Settings.getValues().mIsFloatingKeyboard) return@setOnLongClickListener false
+            AudioAndHapticFeedbackManager.getInstance()
+                .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_LONG_PRESS)
+            isDragging = true
+            parent?.requestDisallowInterceptTouchEvent(true)
+            true
+        }
+        setOnTouchListener { _, event ->
+            if (!Settings.getValues().mIsFloatingKeyboard) return@setOnTouchListener false
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    isDragging = false
+                    startX = event.rawX
+                    startY = event.rawY
+                    positionX = lp.leftMargin.toFloat()
+                    positionY = lp.topMargin.toFloat()
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (!isDragging) return@setOnTouchListener false
+                    val dx = event.rawX - startX
+                    val dy = event.rawY - startY
+                    startX = event.rawX
+                    startY = event.rawY
+                    val sv = Settings.getValues()
+                    val availableWidth = windowFrame.right - windowFrame.left
+                    val availableHeight = windowFrame.bottom - windowFrame.top
+                    positionX = (positionX + dx).coerceIn(0f, (availableWidth - sv.mFloatingWidth).toFloat())
+                    positionY = (positionY + dy).coerceIn(0f, availableHeight - extraHeight - actualFloatingHeight)
+                    lp.leftMargin = positionX.toInt()
+                    lp.topMargin = positionY.toInt()
+                    savePosition(context, lp.leftMargin, lp.topMargin)
+                    view.layoutParams = lp
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val wasDragging = isDragging
+                    isDragging = false
+                    wasDragging
+                }
+                else -> false
+            }
+        }
+    }
+
+    private val isDpadShown get() = KeyboardSwitcher.getInstance().keyboard?.mId?.element == KeyboardElement.DPAD
+    private val shouldHideKeys get() = isCompactFloating && !isDpadShown
+
     // mFloatingHeight does not consider whether everything or only the toolbar is shown
-    private val actualFloatingHeight get() = if (isCompactFloating || Settings.getInstance().readShowToolbarOnly()) 0 else Settings.getValues().mFloatingHeight
+    private val actualFloatingHeight get() = if (shouldHideKeys || Settings.getInstance().readShowToolbarOnly()) 0 else Settings.getValues().mFloatingHeight
 }

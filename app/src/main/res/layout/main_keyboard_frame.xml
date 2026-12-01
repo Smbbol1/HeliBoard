@@ -87,7 +87,14 @@
             android:layout_width="wrap_content"
             android:layout_height="@dimen/config_floating_handle_height"
             android:src="@drawable/ic_arrow_horizontal"/>
-                <ImageView
+        <ImageView
+            android:id="@+id/toggle_keys_handle"
+            android:layout_weight="1"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/config_floating_handle_height"
+            android:src="@drawable/ic_dpad_up"
+            android:contentDescription="Ocultar o mostrar teclas"/>
+        <ImageView
             android:id="@+id/drag_handle"
             android:layout_weight="1"
             android:layout_width="wrap_content"

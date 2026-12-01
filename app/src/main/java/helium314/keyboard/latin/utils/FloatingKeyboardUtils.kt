@@ -3,11 +3,13 @@ package helium314.keyboard.latin.utils
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
+import android.graphics.Outline
 import android.graphics.Rect
 import android.os.Build
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import androidx.core.content.edit
 import androidx.core.view.ViewCompat
@@ -32,6 +34,7 @@ object FloatingKeyboardUtils {
     private val TAG = this::class.java.simpleName
     private val windowFrame = Rect()
     private var extraHeight = 0f
+    private var isCompactFloating = false
 
     @JvmStatic
     fun setFloating(view: View?) {
@@ -52,7 +55,8 @@ object FloatingKeyboardUtils {
         )
         if (DebugFlags.DEBUG_ENABLED)
             Log.d(TAG, "place floating view at $x, $y, width ${Settings.getValues().mFloatingWidth}, height $actualFloatingHeight")
-                ViewLayoutUtils.placeViewAt(view, x, y, Settings.getValues().mFloatingWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
+        ViewLayoutUtils.placeViewAt(view, x, y, Settings.getValues().mFloatingWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
+        applyFloatingRoundedCorners(view, true)
                 val showExitBtn = view.context.prefs().getBoolean(Defaults.KEY_FLOATING_EXIT_BUTTON, Defaults.PREF_FLOATING_EXIT_BUTTON)
         view.findViewById<ImageView>(R.id.exit_floating_handle)?.apply {
             isVisible = showExitBtn
@@ -64,6 +68,19 @@ object FloatingKeyboardUtils {
                         .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS)
                     KeyboardSwitcher.getInstance().exitFloatingMode()
                 }
+            }
+        }
+
+        view.findViewById<View>(R.id.keyboard_view_wrapper)?.isGone = isCompactFloating || Settings.getInstance().readShowToolbarOnly()
+        view.findViewById<ImageView>(R.id.toggle_keys_handle)?.apply {
+            setImageResource(if (isCompactFloating) R.drawable.ic_dpad_down else R.drawable.ic_dpad_up)
+            Settings.getValues().mColors.setColor(this, ColorType.TOOL_BAR_KEY)
+            setOnClickListener {
+                AudioAndHapticFeedbackManager.getInstance()
+                    .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS)
+                isCompactFloating = !isCompactFloating
+                setFloating(view)
+                KeyboardSwitcher.getInstance().updateSoftInputWindowLayoutParameters()
             }
         }
 
@@ -85,7 +102,27 @@ object FloatingKeyboardUtils {
         lp.height = ViewGroup.LayoutParams.MATCH_PARENT
         lp.leftMargin = 0
         lp.topMargin = 0
+        isCompactFloating = false
+        view.findViewById<View>(R.id.keyboard_view_wrapper)?.isGone = Settings.getInstance().readShowToolbarOnly()
         view.findViewById<View>(R.id.float_handle_container)?.isGone = true
+        applyFloatingRoundedCorners(view, false)
+    }
+
+    private fun applyFloatingRoundedCorners(view: View, rounded: Boolean) {
+        val frame = view.findViewById<View>(R.id.main_keyboard_frame) ?: return
+        if (rounded) {
+            val radius = 16.dpToPx(view.resources).toFloat()
+            frame.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(target: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, target.width, target.height, radius)
+                }
+            }
+            frame.clipToOutline = true
+        } else {
+            frame.outlineProvider = ViewOutlineProvider.BACKGROUND
+            frame.clipToOutline = false
+        }
+        frame.invalidateOutline()
     }
 
     @JvmStatic
@@ -219,5 +256,5 @@ object FloatingKeyboardUtils {
     }
 
     // mFloatingHeight does not consider whether everything or only the toolbar is shown
-    private val actualFloatingHeight get() = if (Settings.getInstance().readShowToolbarOnly()) 0 else Settings.getValues().mFloatingHeight
+    private val actualFloatingHeight get() = if (isCompactFloating || Settings.getInstance().readShowToolbarOnly()) 0 else Settings.getValues().mFloatingHeight
 }

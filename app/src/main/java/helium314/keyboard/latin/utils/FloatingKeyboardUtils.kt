@@ -70,7 +70,8 @@ object FloatingKeyboardUtils {
             }
         }
 
-        view.findViewById<View>(R.id.keyboard_view_wrapper)?.isGone = shouldHideKeys || Settings.getInstance().readShowToolbarOnly()
+        view.findViewById<View>(R.id.keyboard_view_wrapper)?.isGone = Settings.getInstance().readShowToolbarOnly()
+        KeyboardSwitcher.getInstance().mainKeyboardView?.requestLayout()
         view.findViewById<ImageView>(R.id.toggle_keys_handle)?.apply {
             setImageResource(if (isCompactFloating) R.drawable.ic_dpad_down else R.drawable.ic_dpad_up)
             Settings.getValues().mColors.setColor(this, ColorType.TOOL_BAR_KEY)
@@ -309,8 +310,17 @@ object FloatingKeyboardUtils {
     }
 
     private val isDpadShown get() = KeyboardSwitcher.getInstance().keyboard?.mId?.element == KeyboardElement.DPAD
-    private val shouldHideKeys get() = isCompactFloating && !isDpadShown
+
+    @JvmStatic
+    fun isNumberRowOnlyMode(): Boolean = isCompactFloating && !isDpadShown && Settings.getValues().mIsFloatingKeyboard
 
     // mFloatingHeight does not consider whether everything or only the toolbar is shown
-    private val actualFloatingHeight get() = if (shouldHideKeys || Settings.getInstance().readShowToolbarOnly()) 0 else Settings.getValues().mFloatingHeight
+    private val actualFloatingHeight: Int
+        get() {
+            if (Settings.getInstance().readShowToolbarOnly()) return 0
+            if (isNumberRowOnlyMode()) {
+                return KeyboardSwitcher.getInstance().keyboard?.mMostCommonKeyHeight ?: 0
+            }
+            return Settings.getValues().mFloatingHeight
+        }
 }

@@ -37,6 +37,7 @@ import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.StringUtilsKt;
 import helium314.keyboard.latin.settings.Settings;
+import helium314.keyboard.latin.utils.FloatingKeyboardUtils;
 import helium314.keyboard.latin.settings.Defaults;
 import helium314.keyboard.latin.suggestions.MoreSuggestions;
 import helium314.keyboard.latin.suggestions.MoreSuggestionsView;
@@ -237,7 +238,10 @@ public class KeyboardView extends View {
         }
         // The main keyboard expands to the entire this {@link KeyboardView}.
         final int width = keyboard.mOccupiedWidth + getPaddingLeft() + getPaddingRight();
-        final int height = keyboard.mOccupiedHeight + getPaddingTop() + getPaddingBottom();
+        final int rawHeight = FloatingKeyboardUtils.isNumberRowOnlyMode()
+                ? keyboard.mMostCommonKeyHeight
+                : keyboard.mOccupiedHeight;
+        final int height = rawHeight + getPaddingTop() + getPaddingBottom();
         setMeasuredDimension(width, height);
     }
 

@@ -156,7 +156,14 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
         val keysInRows = ArrayList<ArrayList<KeyParams>>()
         // expand width = -1 keys and make sure rows fit on screen, insert spacers if necessary
         bassKeyParams.forEachIndexed { i, keys ->
-            val (functionalKeysLeft, functionalKeysRight) = functionalKeys[i]
+            val (functionalKeysLeft, originalFunctionalKeysRight) = functionalKeys[i]
+            val functionalKeysRight = if (i == 0 && params.mId.numberRowEnabled && originalFunctionalKeysRight.any { it.mCode == KeyCode.DELETE }) {
+                originalFunctionalKeysRight.map { key ->
+                    if (key.mCode == KeyCode.DELETE) key.apply { mWidth = 0.16f } else key
+                } + KeyParams.newSpacer(params, 0.03f)
+            } else {
+                originalFunctionalKeysRight
+            }
             // sum up width, excluding -1 elements (put those in a separate list)
             val varWidthKeys = mutableListOf<KeyParams>()
             var totalWidth = 0f

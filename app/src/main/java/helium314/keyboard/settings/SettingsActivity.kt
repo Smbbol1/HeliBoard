@@ -109,7 +109,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
             lifecycleScope.launch(Dispatchers.Default) { setContentView(cvDeferred.await()) },
             lifecycleScope.launch(Dispatchers.IO) { cleanUnusedMainDicts(ctx) },
             lifecycleScope.launch(Dispatchers.IO) {
-                crashReportFiles.value = findCrashReports(!BuildConfig.DEBUG && !DebugFlags.DEBUG_ENABLED)
+                crashReportFiles.value = findCrashReports(false)
             }
         )
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
@@ -152,19 +152,37 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
                         SettingsNavHost(onClickBack = { this.finish() })
                         if (crashReports.isNotEmpty()) {
                             val ctx = LocalContext.current
+                            val latestReport = remember(crashReports) {
+                                val sorted = crashReports.sortedByDescending { it.lastModified() }
+                                sorted.firstOrNull()?.runCatching { readText() }?.getOrNull()
+                                    ?: "No se pudo leer el archivo de error"
+                            }
                             ConfirmationDialog(
-                                cancelButtonText = "ignore",
+                                title = { Text("Auditor de fallos (${crashReports.size})") },
+                                cancelButtonText = "Cerrar",
                                 onDismissRequest = { crashReportFiles.value = emptyList() },
-                                neutralButtonText = "delete",
+                                neutralButtonText = "Borrar",
                                 onNeutral = { crashReports.forEach { it.delete() }; crashReportFiles.value = emptyList() },
-                                confirmButtonText = "get",
+                                confirmButtonText = "Copiar",
                                 onConfirmed = {
-                                    val intent = IntentUtils.getResolvableTypeIntent(ctx, "application/zip")
-                                        .setAction(Intent.ACTION_CREATE_DOCUMENT)
-                                        .putExtra(Intent.EXTRA_TITLE, "crash_reports.zip")
-                                    crashFilePicker.launch(intent)
+                                    val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                    cm.setPrimaryClip(android.content.ClipData.newPlainText("HeliBoard Crash Report", latestReport))
+                                    android.widget.Toast.makeText(ctx, "Reporte de error copiado", android.widget.Toast.LENGTH_SHORT).show()
+                                    crashReportFiles.value = emptyList()
                                 },
-                                content = { Text("Crash report files found") },
+                                content = {
+                                    androidx.compose.foundation.layout.Box(
+                                        modifier = Modifier
+                                            .heightIn(max = 320.dp)
+                                            .verticalScroll(rememberScrollState())
+                                    ) {
+                                        Text(
+                                            text = latestReport,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                                        )
+                                    }
+                                },
                             )
                         } else if (JniUtils.sHaveGestureLib && System.currentTimeMillis() < END_DATE_EPOCH_MILLIS + TWO_WEEKS_IN_MILLIS) {
                             GestureDataGatheringSettings.GestureDataPromotionReminderDialog()

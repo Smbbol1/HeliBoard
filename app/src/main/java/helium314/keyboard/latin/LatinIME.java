@@ -61,6 +61,7 @@ import helium314.keyboard.latin.suggestions.SuggestionStripView;
 import helium314.keyboard.latin.suggestions.SuggestionStripViewAccessor;
 import helium314.keyboard.latin.touchinputconsumer.GestureConsumer;
 import helium314.keyboard.latin.utils.ColorUtilKt;
+import helium314.keyboard.latin.utils.FloatingKeyboardUtils;
 import helium314.keyboard.latin.utils.GestureDataGatheringKt;
 import helium314.keyboard.latin.utils.GestureDataGatheringSettings;
 import helium314.keyboard.latin.utils.InlineAutofillUtils;
@@ -918,6 +919,7 @@ public class LatinIME extends InputMethodService implements
                 currentSettingsValues.mGestureFloatingPreviewTextEnabled);
 
         if (TRACE) Debug.startMethodTracing("/data/trace/latinime");
+        FloatingKeyboardUtils.setFloatingActiveFocus(mInputView, true);
     }
 
     @Override
@@ -952,6 +954,7 @@ public class LatinIME extends InputMethodService implements
         super.onFinishInputView(finishingInput);
         Log.i(TAG, "onFinishInputView");
         cleanupInternalStateForFinishInput();
+        FloatingKeyboardUtils.setFloatingActiveFocus(mInputView, false);
     }
 
     private void cleanupInternalStateForFinishInput() {
@@ -1031,8 +1034,17 @@ public class LatinIME extends InputMethodService implements
         super.onExtractedCursorMovement(dx, dy);
     }
 
+    private boolean isFloatingLocked() {
+        return FloatingKeyboardUtils.isFloatingPinned() && Settings.getValues().mIsFloatingKeyboard;
+    }
+
     @Override
     public void hideWindow() {
+        if (isFloatingLocked()) {
+            Log.i(TAG, "hideWindow ignored: floating keyboard pinned");
+            FloatingKeyboardUtils.setFloatingActiveFocus(mInputView, false);
+            return;
+        }
         Log.i(TAG, "hideWindow");
         if (hasSuggestionStripView() && mSettings.getCurrent().mToolbarMode == ToolbarMode.EXPANDABLE)
             mSuggestionStripView.setToolbarVisibility(false);
@@ -1048,6 +1060,11 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void requestHideSelf(int flags) {
+        if (isFloatingLocked()) {
+            Log.i(TAG, "requestHideSelf ignored: floating keyboard pinned");
+            FloatingKeyboardUtils.setFloatingActiveFocus(mInputView, false);
+            return;
+        }
         super.requestHideSelf(flags);
         Log.i(TAG, "requestHideSelf: " + flags);
     }

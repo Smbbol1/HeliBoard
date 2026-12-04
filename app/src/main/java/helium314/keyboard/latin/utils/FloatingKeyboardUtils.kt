@@ -38,6 +38,16 @@ object FloatingKeyboardUtils {
     private var isCompactFloating = false
 
     @JvmStatic
+    var isFloatingPinned = false
+        private set
+
+    @JvmStatic
+    fun setFloatingActiveFocus(view: View?, active: Boolean) {
+        val frame = view?.findViewById<View>(R.id.main_keyboard_frame) ?: return
+        frame.alpha = if (isFloatingPinned && Settings.getValues().mIsFloatingKeyboard && !active) 0.85f else 1.0f
+    }
+
+    @JvmStatic
     fun setFloating(view: View?) {
         val lp = view?.layoutParams as? ViewGroup.MarginLayoutParams ?: return
         view.getWindowVisibleDisplayFrame(windowFrame)
@@ -84,6 +94,21 @@ object FloatingKeyboardUtils {
             }
         }
 
+        view.findViewById<ImageView>(R.id.pin_floating_handle)?.apply {
+            isActivated = isFloatingPinned
+            Settings.getValues().mColors.setColor(this, ColorType.CLIPBOARD_PIN)
+            alpha = if (isFloatingPinned) 1.0f else 0.55f
+            setOnClickListener {
+                AudioAndHapticFeedbackManager.getInstance()
+                    .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS)
+                isFloatingPinned = !isFloatingPinned
+                isActivated = isFloatingPinned
+                Settings.getValues().mColors.setColor(this, ColorType.CLIPBOARD_PIN)
+                alpha = if (isFloatingPinned) 1.0f else 0.55f
+                setFloatingActiveFocus(view, true)
+            }
+        }
+
         if (view.findViewById<View>(R.id.float_handle_container)?.isVisible == true)
             return
         view.findViewById<View>(R.id.float_handle_container)?.isVisible = true
@@ -104,6 +129,8 @@ object FloatingKeyboardUtils {
         lp.leftMargin = 0
         lp.topMargin = 0
         isCompactFloating = false
+        isFloatingPinned = false
+        setFloatingActiveFocus(view, true)
         view.findViewById<View>(R.id.keyboard_view_wrapper)?.isGone = Settings.getInstance().readShowToolbarOnly()
         view.findViewById<View>(R.id.float_handle_container)?.isGone = true
         view.findViewById<View>(R.id.suggestions_strip_toolbar_key)?.apply {

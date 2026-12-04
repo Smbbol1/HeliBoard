@@ -101,6 +101,15 @@
             android:layout_height="@dimen/config_floating_handle_height"
             android:src="@drawable/ic_drag_indicator"/>
         <ImageView
+            android:id="@+id/pin_floating_handle"
+            android:layout_weight="1"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/config_floating_handle_height"
+            android:padding="2dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_clipboard_pin_rounded"
+            android:contentDescription="Fijar teclado flotante en pantalla"/>
+        <ImageView
             android:id="@+id/exit_floating_handle"
             android:layout_width="@dimen/config_floating_handle_height"
             android:layout_height="@dimen/config_floating_handle_height"

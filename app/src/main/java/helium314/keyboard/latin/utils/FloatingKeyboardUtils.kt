@@ -43,7 +43,7 @@ object FloatingKeyboardUtils {
 
     @JvmStatic
     fun setFloatingActiveFocus(view: View?, active: Boolean) {
-        val frame = view?.findViewById<View>(R.id.main_keyboard_frame) ?: return
+        val frame = view?.rootView?.findViewById<View>(R.id.main_keyboard_frame) ?: return
         frame.alpha = if (isFloatingPinned && Settings.getValues().mIsFloatingKeyboard && !active) 0.85f else 1.0f
     }
 

@@ -919,7 +919,7 @@ public class LatinIME extends InputMethodService implements
                 currentSettingsValues.mGestureFloatingPreviewTextEnabled);
 
         if (TRACE) Debug.startMethodTracing("/data/trace/latinime");
-        FloatingKeyboardUtils.setFloatingActiveFocus(mInputView, true);
+        FloatingKeyboardUtils.setFloatingActiveFocus(mKeyboardSwitcher.getMainKeyboardView(), true);
     }
 
     @Override
@@ -954,7 +954,7 @@ public class LatinIME extends InputMethodService implements
         super.onFinishInputView(finishingInput);
         Log.i(TAG, "onFinishInputView");
         cleanupInternalStateForFinishInput();
-        FloatingKeyboardUtils.setFloatingActiveFocus(mInputView, false);
+        FloatingKeyboardUtils.setFloatingActiveFocus(mKeyboardSwitcher.getMainKeyboardView(), false);
     }
 
     private void cleanupInternalStateForFinishInput() {
@@ -1042,7 +1042,7 @@ public class LatinIME extends InputMethodService implements
     public void hideWindow() {
         if (isFloatingLocked()) {
             Log.i(TAG, "hideWindow ignored: floating keyboard pinned");
-            FloatingKeyboardUtils.setFloatingActiveFocus(mInputView, false);
+            FloatingKeyboardUtils.setFloatingActiveFocus(mKeyboardSwitcher.getMainKeyboardView(), false);
             return;
         }
         Log.i(TAG, "hideWindow");
@@ -1062,7 +1062,7 @@ public class LatinIME extends InputMethodService implements
     public void requestHideSelf(int flags) {
         if (isFloatingLocked()) {
             Log.i(TAG, "requestHideSelf ignored: floating keyboard pinned");
-            FloatingKeyboardUtils.setFloatingActiveFocus(mInputView, false);
+            FloatingKeyboardUtils.setFloatingActiveFocus(mKeyboardSwitcher.getMainKeyboardView(), false);
             return;
         }
         super.requestHideSelf(flags);
@@ -1130,7 +1130,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public boolean onEvaluateInputViewShown() {
-        if (mIsExecutingStartShowingInputView) {
+        if (mIsExecutingStartShowingInputView || isFloatingLocked()) {
             return true;
         }
         return super.onEvaluateInputViewShown();

@@ -223,6 +223,8 @@ object Defaults {
     const val PREF_DEDICATED_SUGGESTIONS_ROW_HEIGHT = 26 // dp (1 a 60)
     const val KEY_DEDICATED_SUGGESTIONS_ROW_COUNT = "pref_dedicated_suggestions_row_count"
     const val PREF_DEDICATED_SUGGESTIONS_ROW_COUNT = 3 // palabras (1 a 10)
+    const val KEY_BOTTOM_NAV_BAR_HEIGHT = "pref_bottom_nav_bar_height"
+    const val PREF_BOTTOM_NAV_BAR_HEIGHT = 100 // porcentaje (1% a 100%)
 }
 
 

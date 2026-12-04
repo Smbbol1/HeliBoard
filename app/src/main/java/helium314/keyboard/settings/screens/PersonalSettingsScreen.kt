@@ -26,7 +26,8 @@ fun PersonalSettingsScreen(
             Defaults.KEY_REQUEST_MIC_ON_STARTUP,
             Defaults.KEY_DEDICATED_SUGGESTIONS_ROW,
             Defaults.KEY_DEDICATED_SUGGESTIONS_ROW_HEIGHT,
-            Defaults.KEY_DEDICATED_SUGGESTIONS_ROW_COUNT
+            Defaults.KEY_DEDICATED_SUGGESTIONS_ROW_COUNT,
+            Defaults.KEY_BOTTOM_NAV_BAR_HEIGHT
         )
     )
 }
@@ -119,6 +120,22 @@ fun createPersonalSettings(context: Context) = listOf(
             default = Defaults.PREF_DEDICATED_SUGGESTIONS_ROW_COUNT,
             description = { count -> if (count == 1) "1 palabra" else "$count palabras" },
             range = 1f..10f,
+            stepSize = 1
+        )
+    },
+    Setting(context, Defaults.KEY_BOTTOM_NAV_BAR_HEIGHT, R.string.ime_settings) { setting ->
+        SliderPreference(
+            name = "Altura de la barra inferior (teclado/ocultar)",
+            key = setting.key,
+            default = Defaults.PREF_BOTTOM_NAV_BAR_HEIGHT,
+            description = { pct ->
+                when {
+                    pct <= 2 -> "Mínimo ($pct% - línea fina)"
+                    pct >= 100 -> "Máximo (100% - altura original)"
+                    else -> "$pct% de la altura original"
+                }
+            },
+            range = 1f..100f,
             stepSize = 1
         )
     }

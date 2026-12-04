@@ -9,10 +9,15 @@ package helium314.keyboard.latin;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Rect;
+import android.graphics.Insets;
+import android.os.Build;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.FrameLayout;
+import helium314.keyboard.latin.settings.Defaults;
+import helium314.keyboard.latin.utils.KtxKt;
 
 import androidx.core.view.ViewKt;
 
@@ -104,6 +109,50 @@ public final class InputView extends FrameLayout {
         final int x = (int)me.getX(index) + rect.left;
         final int y = (int)me.getY(index) + rect.top;
         return mActiveForwarder.onTouchEvent(x, y, me);
+    }
+
+    @Override
+    public WindowInsets onApplyWindowInsets(final WindowInsets insets) {
+        if (Settings.getValues().mIsFloatingKeyboard) {
+            setPadding(getPaddingLeft(), getPaddingTop(), getPaddingRight(), 0);
+            return super.onApplyWindowInsets(insets);
+        }
+        final int pct = KtxKt.prefs(getContext()).getInt(
+                Defaults.KEY_BOTTOM_NAV_BAR_HEIGHT,
+                Defaults.PREF_BOTTOM_NAV_BAR_HEIGHT
+        );
+        if (pct >= 100) {
+            return super.onApplyWindowInsets(insets);
+        }
+        final int rawBottom;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            rawBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+        } else {
+            rawBottom = insets.getSystemWindowInsetBottom();
+        }
+        final int minPx = Math.max(1, Math.round(getResources().getDisplayMetrics().density));
+        final int scaledBottom = (pct <= 1)
+                ? Math.min(rawBottom, minPx)
+                : Math.max(minPx, Math.round(rawBottom * (pct / 100f)));
+
+        setPadding(getPaddingLeft(), getPaddingTop(), getPaddingRight(), scaledBottom);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            final Insets sys = insets.getInsets(WindowInsets.Type.systemBars());
+            final Insets zeroBottom = Insets.of(sys.left, sys.top, sys.right, 0);
+            final WindowInsets consumed = new WindowInsets.Builder(insets)
+                    .setInsets(WindowInsets.Type.navigationBars(), zeroBottom)
+                    .setInsets(WindowInsets.Type.systemBars(), zeroBottom)
+                    .build();
+            return super.onApplyWindowInsets(consumed);
+        } else {
+            return super.onApplyWindowInsets(insets.replaceSystemWindowInsets(
+                    insets.getSystemWindowInsetLeft(),
+                    insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(),
+                    0
+            ));
+        }
     }
 
     private Unit onNextLayout(View v) {

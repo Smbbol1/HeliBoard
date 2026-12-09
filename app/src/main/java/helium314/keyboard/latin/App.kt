@@ -9,7 +9,12 @@ import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.dictionary.ExpandableDictionaryUtils
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.DeviceProtectedUtils
 import helium314.keyboard.latin.utils.FoldableUtils
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import helium314.keyboard.latin.utils.LayoutUtilsCustom
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.SubtypeSettings
@@ -22,7 +27,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 class App : Application() {
+    private fun installCrashAuditor() {
+        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            try {
+                val ts = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
+                val dir = DeviceProtectedUtils.getFilesDir(this) ?: filesDir
+                val file = File(dir, "crash_report_$ts.txt")
+                val header = "Fecha: $ts\nHilo: ${thread.name}\nAndroid: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\n\n"
+                file.writeText(header + throwable.stackTraceToString())
+            } catch (_: Throwable) { }
+            defaultHandler?.uncaughtException(thread, throwable)
+        }
+    }
+
     override fun onCreate() {
+        installCrashAuditor()
         super.onCreate()
         app = this
         val ctx: Context = this

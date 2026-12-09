@@ -60,6 +60,7 @@ fun AboutScreen(
         SettingsWithoutKey.COMMUNITY_LINKS,
         SettingsWithoutKey.GITHUB,
         SettingsWithoutKey.SAVE_LOG,
+        SettingsWithoutKey.CRASH_AUDITOR,
     )
     SearchSettingsScreen(
         onClickBack = onClickBack,
@@ -204,6 +205,43 @@ fun createAboutSettings(context: Context) = listOf(
                             .replace(" ", "_") + "_log_$date.txt"
                     )
                 launcher.launch(intent)
+            },
+            icon = R.drawable.ic_settings_about_log
+        )
+    },
+    Setting(context, SettingsWithoutKey.CRASH_AUDITOR, R.string.save_log) {
+        val ctx = LocalContext.current
+        Preference(
+            name = "Auditor de errores",
+            description = "Ver o copiar el ultimo fallo que cerro el teclado",
+            onClick = {
+                val unprotected = helium314.keyboard.latin.utils.DeviceProtectedUtils.getFilesDir(ctx)?.listFiles().orEmpty()
+                val ext = ctx.getExternalFilesDir(null)?.listFiles().orEmpty()
+                val reports = (unprotected + ext).filter { it.name.startsWith("crash_report") }.sortedByDescending { it.lastModified() }
+                val text = reports.firstOrNull()?.runCatching { readText() }?.getOrNull() ?: "No hay errores registrados todavia."
+                val scroll = android.widget.ScrollView(ctx)
+                val tv = TextView(ctx).apply {
+                    this.text = text
+                    setPadding(40, 24, 40, 24)
+                    setTextIsSelectable(true)
+                    typeface = android.graphics.Typeface.MONOSPACE
+                    textSize = 11f
+                }
+                scroll.addView(tv)
+                AlertDialog.Builder(ctx)
+                    .setTitle("Auditor de errores (${reports.size})")
+                    .setView(scroll)
+                    .setPositiveButton("Copiar") { _, _ ->
+                        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("Crash Report", text))
+                        Toast.makeText(ctx, "Reporte copiado", Toast.LENGTH_SHORT).show()
+                    }
+                    .setNeutralButton("Borrar") { _, _ ->
+                        reports.forEach { it.delete() }
+                        Toast.makeText(ctx, "Reportes eliminados", Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton(R.string.dialog_close, null)
+                    .show()
             },
             icon = R.drawable.ic_settings_about_log
         )

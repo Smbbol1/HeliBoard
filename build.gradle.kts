@@ -3,8 +3,9 @@
 buildscript {
     val kotlinVersion = "2.4.0"
     repositories {
-        mavenCentral()
         google()
+        gradlePluginPortal()
+        mavenCentral()
     }
     dependencies {
         classpath("com.android.tools.build:gradle:9.1.1")

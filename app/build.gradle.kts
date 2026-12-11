@@ -27,6 +27,14 @@ android {
     }
 
 
+    signingConfigs {
+        create("ciFixed") {
+            val k=System.getenv("KEYSTORE_PATH"); if(!k.isNullOrBlank()&&file(k).exists()&&file(k).length()>0){storeFile=file(k);storePassword=System.getenv("KEYSTORE_PASSWORD");keyAlias=System.getenv("KEY_ALIAS");keyPassword=System.getenv("KEY_PASSWORD")}; if(!k.isNullOrBlank()&&file(k).exists()&&file(k).length()>0){storeFile=file(k);storePassword=System.getenv("KEYSTORE_PASSWORD");keyAlias=System.getenv("KEY_ALIAS");keyPassword=System.getenv("KEY_PASSWORD")}; if(!k.isNullOrBlank()&&file(k).exists()&&file(k).length()>0){storeFile=file(k);storePassword=System.getenv("KEYSTORE_PASSWORD");keyAlias=System.getenv("KEY_ALIAS");keyPassword=System.getenv("KEY_PASSWORD")}
+        }
+    }
+
+    signingConfigs { create("ciFixed") { val k=System.getenv("KEYSTORE_PATH") } }
+
         buildTypes {
         release {
             isMinifyEnabled = true
@@ -46,6 +54,7 @@ android {
             isJniDebuggable = false
             applicationIdSuffix = ".debug"
         }
+    val k=System.getenv("KEYSTORE_PATH"); if(!k.isNullOrBlank()&&file(k).exists()&&file(k).length()>0){val c=signingConfigs.getByName("ciFixed"); buildTypes.getByName("release").signingConfig=c; buildTypes.getByName("debug").signingConfig=c}
         create("runTests") {
             isMinifyEnabled = false
             isJniDebuggable = false

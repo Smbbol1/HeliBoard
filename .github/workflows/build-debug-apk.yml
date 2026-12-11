@@ -37,6 +37,26 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Setup Keystore
+        env:
+          B64: ${{ secrets.APP_KEYSTORE_B64 }}
+          KP: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.APP_KEY_ALIAS }}
+          KY: ${{ secrets.APP_KEY_PASSWORD }}
+        run: |
+          if [ -n "$B64" ]; then
+            printf "%s" "$B64" | tr -d '\n\r ' | base64 -d > "$RUNNER_TEMP/release.keystore" && test -s "$RUNNER_TEMP/release.keystore"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> $GITHUB_ENV
+            echo "KEYSTORE_PASSWORD=$KP" >> $GITHUB_ENV
+            echo "KEY_ALIAS=$KA" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=$KY" >> $GITHUB_ENV
+          fi
+      - name: Setup Keystore
+        env:
+          B64: ${{ secrets.APP_KEYSTORE_B64 }}
+          KP: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.APP_KEY_ALIAS }}
+          KY: ${{ secrets.APP_KEY_PASSWORD }}
       - name: Build with Gradle
         run: ./gradlew assembleDebug
 

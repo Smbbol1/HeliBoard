@@ -112,7 +112,6 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
                 val inputAttributes = InputAttributes(EditorInfo(), false, packageName)
                 Settings.getInstance().loadSettings(ctx, resources.configuration.locale(), inputAttributes)
             },
-            lifecycleScope.launch(Dispatchers.Default) { setContentView(cvDeferred.await()) },
             lifecycleScope.launch(Dispatchers.IO) { cleanUnusedMainDicts(ctx) },
             lifecycleScope.launch(Dispatchers.IO) {
                 crashReportFiles.value = findCrashReports(false)
@@ -125,6 +124,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
         val spellchecker = intent?.getBooleanExtra("spellchecker", false) ?: false
 
         val cv = runBlocking { cvDeferred.await() }
+        setContentView(cv)
         runBlocking { jobs.joinAll() }
         cv.setContent {
             Theme {

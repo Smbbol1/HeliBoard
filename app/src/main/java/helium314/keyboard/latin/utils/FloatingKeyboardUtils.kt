@@ -105,6 +105,13 @@ object FloatingKeyboardUtils {
                 view.findViewById<helium314.keyboard.latin.KeyboardWrapperView>(R.id.keyboard_view_wrapper)?.keyboardActionListener?.onCodeInput(helium314.keyboard.latin.common.Constants.CODE_ENTER, 0, 0, false)
             }
         }
+        view.findViewById<ImageView>(R.id.delete_floating_handle)?.apply {
+            KeyboardIconsSet.instance.getNewDrawable("delete_key", context)?.let { setImageDrawable(it) }
+            Settings.getValues().mColors.setColor(this, ColorType.TOOL_BAR_KEY)
+            var rep: Runnable? = null
+            setOnTouchListener { v, ev -> val l = view.findViewById<helium314.keyboard.latin.KeyboardWrapperView>(R.id.keyboard_view_wrapper)?.keyboardActionListener; when (ev.action) { MotionEvent.ACTION_DOWN -> { AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.DELETE, v, HapticEvent.KEY_PRESS); l?.onCodeInput(KeyCode.DELETE, 0, 0, false); val r = object : Runnable { override fun run() { l?.onCodeInput(KeyCode.DELETE, 0, 0, false); v.postDelayed(this, 50L) } }; rep = r; v.postDelayed(r, 400L); true }; MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { rep?.let { v.removeCallbacks(it) }; rep = null; true }; else -> false } }
+        }
+        view.findViewById<ImageView>(R.id.delete_floating_handle)?.let { setupDeleteHandle(it, view) }
         view.findViewById<ImageView>(R.id.pin_floating_handle)?.apply {
             isActivated = isFloatingPinned
             Settings.getValues().mColors.setColor(this, ColorType.CLIPBOARD_PIN)
@@ -182,6 +189,13 @@ object FloatingKeyboardUtils {
             frame.clipToOutline = false
         }
         frame.invalidateOutline()
+    }
+
+    private fun setupDeleteHandle(v: ImageView, root: View) {
+        KeyboardIconsSet.instance.getNewDrawable("delete_key", v.context)?.let { v.setImageDrawable(it) }
+        Settings.getValues().mColors.setColor(v, ColorType.TOOL_BAR_KEY)
+        var r: Runnable? = null
+        v.setOnTouchListener { _, ev -> val l = root.findViewById<helium314.keyboard.latin.KeyboardWrapperView>(R.id.keyboard_view_wrapper)?.keyboardActionListener; when (ev.action) { MotionEvent.ACTION_DOWN -> { AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.DELETE, v, HapticEvent.KEY_PRESS); l?.onCodeInput(KeyCode.DELETE, 0, 0, false); val t = object : Runnable { override fun run() { l?.onCodeInput(KeyCode.DELETE, 0, 0, false); v.postDelayed(this, 50L) } }; r = t; v.postDelayed(t, 400L); true }; MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { r?.let { v.removeCallbacks(it) }; r = null; true }; else -> false } }
     }
 
     @JvmStatic

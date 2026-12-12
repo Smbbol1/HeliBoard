@@ -139,6 +139,8 @@ object FloatingKeyboardUtils {
         lp.height = ViewGroup.LayoutParams.MATCH_PARENT
         lp.leftMargin = 0
         lp.topMargin = 0
+        view.translationX = 0f
+        view.translationY = 0f
         isCompactFloating = false
         isFloatingPinned = false
         setFloatingActiveFocus(view, true)

@@ -307,6 +307,8 @@ class KeyboardSwitcher private constructor() {
         FloatingKeyboardUtils.disableFloating(inputView.root)
         setBackgroundGatheringIndicatorPosition()
         updateSoftInputWindowLayoutParameters()
+        inputView.root.requestApplyInsets()
+        inputView.root.requestLayout()
         reloadKeyboard()
     }
 
@@ -652,7 +654,7 @@ class KeyboardSwitcher private constructor() {
                 // mIsFloatingKeyboard is always disabled when device is locked, and we shouldn't mess up the setting
                 setFloatingKeyboardEnabled(themeContext, enabled)
             if (enabled) FloatingKeyboardUtils.setFloating(inputView.root)
-            else FloatingKeyboardUtils.disableFloating(inputView.root)
+            else { FloatingKeyboardUtils.disableFloating(inputView.root); updateSoftInputWindowLayoutParameters(); inputView.root.requestApplyInsets(); inputView.root.requestLayout() }
             setBackgroundGatheringIndicatorPosition()
         }
 

@@ -97,8 +97,8 @@ object FloatingKeyboardUtils {
         view.findViewById<ImageView>(R.id.enter_floating_handle)?.apply {
             Settings.getValues().mColors.setColor(this, ColorType.TOOL_BAR_KEY)
             setOnClickListener {
-                AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.ENTER, this, HapticEvent.KEY_PRESS)
-                view.findViewById<helium314.keyboard.latin.KeyboardWrapperView>(R.id.keyboard_view_wrapper)?.keyboardActionListener?.onCodeInput(KeyCode.ENTER, 0, 0, false)
+                AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(helium314.keyboard.latin.common.Constants.CODE_ENTER, this, HapticEvent.KEY_PRESS)
+                view.findViewById<helium314.keyboard.latin.KeyboardWrapperView>(R.id.keyboard_view_wrapper)?.keyboardActionListener?.onCodeInput(helium314.keyboard.latin.common.Constants.CODE_ENTER, 0, 0, false)
             }
         }
         view.findViewById<ImageView>(R.id.pin_floating_handle)?.apply {

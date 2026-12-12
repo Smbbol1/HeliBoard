@@ -51,12 +51,6 @@ jobs:
             echo "KEY_ALIAS=$KA" >> $GITHUB_ENV
             echo "KEY_PASSWORD=$KY" >> $GITHUB_ENV
           fi
-      - name: Setup Keystore
-        env:
-          B64: ${{ secrets.APP_KEYSTORE_B64 }}
-          KP: ${{ secrets.APP_KEYSTORE_PASSWORD }}
-          KA: ${{ secrets.APP_KEY_ALIAS }}
-          KY: ${{ secrets.APP_KEY_PASSWORD }}
       - name: Build with Gradle
         run: ./gradlew assembleDebug
 

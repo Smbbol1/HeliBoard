@@ -101,6 +101,13 @@
             android:layout_height="@dimen/config_floating_handle_height"
             android:src="@drawable/ic_drag_indicator"/>
         <ImageView
+            android:id="@+id/enter_floating_handle"
+            android:layout_weight="1"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/config_floating_handle_height"
+            android:src="@drawable/sym_keyboard_return_rounded"
+            android:contentDescription="Enter"/>
+        <ImageView
             android:id="@+id/pin_floating_handle"
             android:layout_weight="1"
             android:layout_width="wrap_content"

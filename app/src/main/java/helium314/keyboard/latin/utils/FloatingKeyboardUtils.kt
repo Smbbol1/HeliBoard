@@ -94,6 +94,13 @@ object FloatingKeyboardUtils {
             }
         }
 
+        view.findViewById<ImageView>(R.id.enter_floating_handle)?.apply {
+            Settings.getValues().mColors.setColor(this, ColorType.TOOL_BAR_KEY)
+            setOnClickListener {
+                AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.ENTER, this, HapticEvent.KEY_PRESS)
+                view.findViewById<helium314.keyboard.latin.KeyboardWrapperView>(R.id.keyboard_view_wrapper)?.keyboardActionListener?.onCodeInput(KeyCode.ENTER, 0, 0, false)
+            }
+        }
         view.findViewById<ImageView>(R.id.pin_floating_handle)?.apply {
             isActivated = isFloatingPinned
             Settings.getValues().mColors.setColor(this, ColorType.CLIPBOARD_PIN)
@@ -218,41 +225,17 @@ object FloatingKeyboardUtils {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun View.setResizeListener(lp: ViewGroup.MarginLayoutParams) {
-        var startX = 0f
-        var startY = 0f
-        val scale = 3 / context.resources.displayMetrics.density
-        setOnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    startX = event.rawX
-                    startY = event.rawY
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - startX
-                    val dy = event.rawY - startY
-                    startX = event.rawX
-                    startY = event.rawY
-                    val availableWidth = windowFrame.right - windowFrame.left
-                    val availableHeight = windowFrame.bottom - windowFrame.top
-                    val maxWidth = (availableWidth * 0.9f).toInt()
-                    val maxHeight = (availableHeight * 0.9f).toInt()
-                    // min size should be independent of orientation
-                    val minWidth = (minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) * 0.2)
-                        .toInt().coerceAtLeast(200)
-                    val minHeight = (minWidth * 0.75).toInt()
-                    // avoid setting window outside windowFrame, view behaves strange otherwise
-                    val newWidth = (Settings.getValues().mFloatingWidth + dx / scale).toInt()
-                        .coerceIn(minWidth, maxWidth)
-                        .coerceAtMost(availableWidth - lp.leftMargin)
-                    val newHeight = (actualFloatingHeight + dy / scale).toInt()
-                        .coerceIn(minHeight, maxHeight)
-                        .coerceAtMost(availableHeight - extraHeight.toInt() - lp.topMargin)
-                    setFloatingSize(context, newWidth, newHeight)
-                    KeyboardSwitcher.getInstance().reloadKeyboard()
-                    // updating window is done in updateFloating, called by reloadKeyboard
-                    true
-                }
+        var downX = 0f; var downY = 0f; var baseW = 0; var baseH = 0; var newW = 0; var newH = 0
+        val target = parent?.parent as? View ?: rootView
+        val scale = 0.75f
+        setOnTouchListener { _, ev ->
+            val availW = windowFrame.width(); val availH = windowFrame.height()
+            val minW = (minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) * 0.2).toInt().coerceAtLeast(200)
+            val minH = (minW * 0.75).toInt()
+            when (ev.action) {
+                MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); downX = ev.rawX; downY = ev.rawY; baseW = Settings.getValues().mFloatingWidth; baseH = actualFloatingHeight; newW = baseW; newH = baseH; target.pivotX = 0f; target.pivotY = 0f; true }
+                MotionEvent.ACTION_MOVE -> { newW = (baseW + (ev.rawX - downX) / scale).toInt().coerceIn(minW, (availW * 0.9f).toInt()).coerceAtMost(availW - lp.leftMargin); newH = (baseH + (ev.rawY - downY) / scale).toInt().coerceIn(minH, (availH * 0.9f).toInt()).coerceAtMost(availH - extraHeight.toInt() - lp.topMargin); target.scaleX = newW.toFloat() / baseW.coerceAtLeast(1); target.scaleY = newH.toFloat() / baseH.coerceAtLeast(1); true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { target.scaleX = 1f; target.scaleY = 1f; if (newW != baseW || newH != baseH) { setFloatingSize(context, newW, newH); KeyboardSwitcher.getInstance().reloadKeyboard() }; true }
                 else -> false
             }
         }

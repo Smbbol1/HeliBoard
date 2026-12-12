@@ -201,38 +201,16 @@ object FloatingKeyboardUtils {
     @SuppressLint("ClickableViewAccessibility")
 
     private fun View.setDragListener(view: View) {
-        var startX = 0f
-        var startY = 0f
+        var downX = 0f; var downY = 0f; var baseX = 0f; var baseY = 0f; var curX = 0f; var curY = 0f
         val lp = view.layoutParams as ViewGroup.MarginLayoutParams
-        var positionX = lp.leftMargin.toFloat()
-        var positionY = lp.topMargin.toFloat()
-                setOnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    parent?.requestDisallowInterceptTouchEvent(true)
-                    positionX = lp.leftMargin.toFloat()
-                    positionY = lp.topMargin.toFloat()
-                    startX = event.rawX
-                    startY = event.rawY
-                    true
-                }
-
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - startX
-                    val dy = event.rawY - startY
-                    startX = event.rawX
-                    startY = event.rawY
-                    val sv = Settings.getValues()
-                    val availableWidth = windowFrame.right - windowFrame.left
-                    val availableHeight = windowFrame.bottom - windowFrame.top
-                    positionX = (positionX + dx).coerceIn(0f, (availableWidth - sv.mFloatingWidth).toFloat())
-                    positionY = (positionY + dy).coerceIn(0f, availableHeight - extraHeight - actualFloatingHeight)
-                    lp.leftMargin = positionX.toInt()
-                    lp.topMargin = positionY.toInt()
-                    savePosition(context, lp.leftMargin, lp.topMargin)
-                    view.layoutParams = lp // to update immediately
-                    true
-                }
+        setOnTouchListener { _, ev ->
+            val sv = Settings.getValues()
+            val maxX = (windowFrame.width() - sv.mFloatingWidth).coerceAtLeast(0).toFloat()
+            val maxY = (windowFrame.height() - extraHeight - actualFloatingHeight).coerceAtLeast(0f)
+            when (ev.action) {
+                MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); downX = ev.rawX; downY = ev.rawY; baseX = lp.leftMargin.toFloat(); baseY = lp.topMargin.toFloat(); curX = baseX; curY = baseY; true }
+                MotionEvent.ACTION_MOVE -> { curX = (baseX + ev.rawX - downX).coerceIn(0f, maxX); curY = (baseY + ev.rawY - downY).coerceIn(0f, maxY); view.translationX = curX - baseX; view.translationY = curY - baseY; true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { lp.leftMargin = curX.toInt(); lp.topMargin = curY.toInt(); view.translationX = 0f; view.translationY = 0f; view.layoutParams = lp; savePosition(context, lp.leftMargin, lp.topMargin); true }
                 else -> false
             }
         }

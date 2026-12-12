@@ -158,9 +158,8 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
         bassKeyParams.forEachIndexed { i, keys ->
             val (functionalKeysLeft, originalFunctionalKeysRight) = functionalKeys[i]
             val functionalKeysRight = if (i == 0 && params.mId.numberRowEnabled && originalFunctionalKeysRight.any { it.mCode == KeyCode.DELETE }) {
-                originalFunctionalKeysRight.map { key ->
-                    if (key.mCode == KeyCode.DELETE) key.apply { mWidth = 0.16f } else key
-                } + KeyParams.newSpacer(params, 0.03f)
+                val act = functionalKeys.lastOrNull()?.second?.firstOrNull { it.mBackgroundType == Key.BACKGROUND_TYPE_ACTION }?.let { listOf(KeyParams(it).apply { mWidth = 0.10f }, KeyParams.newSpacer(params, 0.015f)) } ?: emptyList()
+                act + originalFunctionalKeysRight.map { key -> if (key.mCode == KeyCode.DELETE) key.apply { mWidth = 0.115f } else key }
             } else {
                 originalFunctionalKeysRight
             }

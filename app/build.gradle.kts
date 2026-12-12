@@ -29,11 +29,9 @@ android {
 
     signingConfigs {
         create("ciFixed") {
-            val k=System.getenv("KEYSTORE_PATH"); if(!k.isNullOrBlank()&&file(k).exists()&&file(k).length()>0){storeFile=file(k);storePassword=System.getenv("KEYSTORE_PASSWORD");keyAlias=System.getenv("KEY_ALIAS");keyPassword=System.getenv("KEY_PASSWORD")}; if(!k.isNullOrBlank()&&file(k).exists()&&file(k).length()>0){storeFile=file(k);storePassword=System.getenv("KEYSTORE_PASSWORD");keyAlias=System.getenv("KEY_ALIAS");keyPassword=System.getenv("KEY_PASSWORD")}; if(!k.isNullOrBlank()&&file(k).exists()&&file(k).length()>0){storeFile=file(k);storePassword=System.getenv("KEYSTORE_PASSWORD");keyAlias=System.getenv("KEY_ALIAS");keyPassword=System.getenv("KEY_PASSWORD")}
+            val k=System.getenv("KEYSTORE_PATH"); if(!k.isNullOrBlank()&&file(k).exists()&&file(k).length()>0){storeFile=file(k);storePassword=System.getenv("KEYSTORE_PASSWORD");keyAlias=System.getenv("KEY_ALIAS");keyPassword=System.getenv("KEY_PASSWORD")}
         }
     }
-
-    signingConfigs { create("ciFixed") { val k=System.getenv("KEYSTORE_PATH") } }
 
         buildTypes {
         release {

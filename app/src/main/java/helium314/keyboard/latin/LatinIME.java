@@ -967,7 +967,6 @@ public class LatinIME extends InputMethodService implements
 
         protected void deallocateMemory() {
         mKeyboardSwitcher.deallocateMemory();
-        mOfflineVoiceManager.releaseModel();
     }
 
 

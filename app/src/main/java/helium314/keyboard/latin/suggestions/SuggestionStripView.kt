@@ -236,6 +236,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         if (!fitEnabled) return
 
         val isFloating = Settings.getValues().mIsFloatingKeyboard
+        if (!isFloating) return
         val defaultKeyWidth = resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_edge_key_width)
         val totalWidth = if (width > 0) width else resources.displayMetrics.widthPixels
         val expandWidth = if (toolbarExpandKey.isVisible) toolbarExpandKey.layoutParams.width else 0

@@ -114,26 +114,29 @@ class OfflineVoiceManager(private val ime: LatinIME) : RecognitionListener {
     }
 
     private fun startListening() {
-
-        try {
-            val recognizer = Recognizer(model, 16000.0f)
-            speechService = SpeechService(recognizer, 16000.0f)
-            speechService?.startListening(this)
+        val m = model ?: return
+        Thread {
+            try {
+                val recognizer = Recognizer(m, 16000.0f)
+                val svc = SpeechService(recognizer, 16000.0f)
+                speechService = svc
+                svc.startListening(this)
             isListening = true
             ime.updateVoiceIndicator(true)
-            resetSilenceTimer()
-        } catch (e: Exception) {
+                mainHandler.post { resetSilenceTimer() }
+            } catch (e: Exception) {
             isListening = false
             ime.updateVoiceIndicator(false)
             showToast("Error iniciando micrófono: ${e.message}")
-        }
+            }
+        }.start()
     }
 
     fun stopListening() {
         mainHandler.removeCallbacks(silenceTimeoutRunnable)
-        speechService?.stop()
-        speechService?.shutdown()
+        val svc = speechService
         speechService = null
+        if (svc != null) Thread { runCatching { svc.stop(); svc.shutdown() } }.start()
         isListening = false
         ime.updateVoiceIndicator(false)
     }

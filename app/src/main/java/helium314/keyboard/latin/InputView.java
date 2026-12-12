@@ -130,7 +130,7 @@ public final class InputView extends FrameLayout {
                 ? 0
                 : Math.max(1, Math.round(rawBottom * (pct / 100f)));
 
-        setPadding(getPaddingLeft(), getPaddingTop(), getPaddingRight(), scaledBottom);
+        setPadding(getPaddingLeft(), getPaddingTop(), getPaddingRight(), scaledBottom); if (!Settings.getValues().mIsFloatingKeyboard) Settings.getValues().mColors.setBackground(this, ColorType.MAIN_BACKGROUND);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             final Insets sys = insets.getInsets(WindowInsets.Type.systemBars());

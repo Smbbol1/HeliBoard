@@ -1589,6 +1589,14 @@ public class LatinIME extends InputMethodService implements
     // slightly modified from Simple Keyboard: https://github.com/rkkr/simple-keyboard/blob/master/app/src/main/java/rkr/simplekeyboard/inputmethod/latin/LatinIME.java
     // todo: see also the comment for clearNavigationBarColor
     private void setNavigationBarColor() {
+        final Window w0 = getWindow().getWindow();
+        final int navPct = KtxKt.prefs(this).getInt(helium314.keyboard.latin.settings.Defaults.KEY_BOTTOM_NAV_BAR_HEIGHT, helium314.keyboard.latin.settings.Defaults.PREF_BOTTOM_NAV_BAR_HEIGHT);
+        if (w0 != null && (navPct <= 0 || mSettings.getCurrent().mIsFloatingKeyboard)) {
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(w0, false);
+            w0.setNavigationBarColor(Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) w0.setNavigationBarContrastEnforced(false);
+            return;
+        }
         final SettingsValues settingsValues = mSettings.getCurrent();
         if (!settingsValues.mCustomNavBarColor)
             return;

@@ -113,15 +113,11 @@ public final class InputView extends FrameLayout {
 
     @Override
     public WindowInsets onApplyWindowInsets(final WindowInsets insets) {
-        if (Settings.getValues().mIsFloatingKeyboard) {
-            setPadding(getPaddingLeft(), getPaddingTop(), getPaddingRight(), 0);
-            return super.onApplyWindowInsets(insets);
-        }
         final int pct = KtxKt.prefs(getContext()).getInt(
                 Defaults.KEY_BOTTOM_NAV_BAR_HEIGHT,
                 Defaults.PREF_BOTTOM_NAV_BAR_HEIGHT
         );
-        if (pct >= 100) {
+        if (pct >= 100 && !Settings.getValues().mIsFloatingKeyboard) {
             return super.onApplyWindowInsets(insets);
         }
         final int rawBottom;
@@ -130,10 +126,9 @@ public final class InputView extends FrameLayout {
         } else {
             rawBottom = insets.getSystemWindowInsetBottom();
         }
-        final int minPx = Math.max(1, Math.round(getResources().getDisplayMetrics().density));
-        final int scaledBottom = (pct <= 1)
-                ? Math.min(rawBottom, minPx)
-                : Math.max(minPx, Math.round(rawBottom * (pct / 100f)));
+        final int scaledBottom = (Settings.getValues().mIsFloatingKeyboard || pct <= 0)
+                ? 0
+                : Math.max(1, Math.round(rawBottom * (pct / 100f)));
 
         setPadding(getPaddingLeft(), getPaddingTop(), getPaddingRight(), scaledBottom);
 

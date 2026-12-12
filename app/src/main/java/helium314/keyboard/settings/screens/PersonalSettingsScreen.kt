@@ -130,12 +130,12 @@ fun createPersonalSettings(context: Context) = listOf(
             default = Defaults.PREF_BOTTOM_NAV_BAR_HEIGHT,
             description = { pct ->
                 when {
-                    pct <= 2 -> "Mínimo ($pct% - línea fina)"
+                    pct <= 0 -> "Oculta (0% - sin barra inferior)"
                     pct >= 100 -> "Máximo (100% - altura original)"
                     else -> "$pct% de la altura original"
                 }
             },
-            range = 1f..100f,
+            range = 0f..100f,
             stepSize = 1
         )
     }

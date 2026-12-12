@@ -88,9 +88,13 @@ object FloatingKeyboardUtils {
             setOnClickListener {
                 AudioAndHapticFeedbackManager.getInstance()
                     .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS)
+                val anchorX = lp.leftMargin
+                val anchorY = lp.topMargin
                 isCompactFloating = !isCompactFloating
+                savePosition(context, anchorX, anchorY)
                 setFloating(view)
                 KeyboardSwitcher.getInstance().updateSoftInputWindowLayoutParameters()
+                view.post { val curLp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return@post; curLp.leftMargin = anchorX; curLp.topMargin = anchorY; view.layoutParams = curLp }
             }
         }
 
@@ -145,6 +149,20 @@ object FloatingKeyboardUtils {
             setOnTouchListener(null)
         }
         applyFloatingRoundedCorners(view, false)
+    }
+
+    private fun setResizeBorderHighlight(view: View, active: Boolean) {
+        val frame = view.findViewById<View>(R.id.main_keyboard_frame) ?: return
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            if (active) {
+                val gd = android.graphics.drawable.GradientDrawable()
+                gd.cornerRadius = 16.dpToPx(view.resources).toFloat()
+                gd.setStroke(3.dpToPx(view.resources), android.graphics.Color.parseColor("#38BDF8"))
+                frame.foreground = gd
+            } else {
+                frame.foreground = null
+            }
+        }
     }
 
     private fun applyFloatingRoundedCorners(view: View, rounded: Boolean) {
@@ -225,17 +243,16 @@ object FloatingKeyboardUtils {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun View.setResizeListener(lp: ViewGroup.MarginLayoutParams) {
-        var downX = 0f; var downY = 0f; var baseW = 0; var baseH = 0; var newW = 0; var newH = 0
+        var downX = 0f; var downY = 0f; var baseW = 0; var baseH = 0; var lastW = 0; var lastH = 0
         val target = parent?.parent as? View ?: rootView
-        val scale = 0.75f
         setOnTouchListener { _, ev ->
             val availW = windowFrame.width(); val availH = windowFrame.height()
             val minW = (minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) * 0.2).toInt().coerceAtLeast(200)
             val minH = (minW * 0.75).toInt()
             when (ev.action) {
-                MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); downX = ev.rawX; downY = ev.rawY; baseW = Settings.getValues().mFloatingWidth; baseH = actualFloatingHeight; newW = baseW; newH = baseH; target.pivotX = 0f; target.pivotY = 0f; true }
-                MotionEvent.ACTION_MOVE -> { newW = (baseW + (ev.rawX - downX) / scale).toInt().coerceIn(minW, (availW * 0.9f).toInt()).coerceAtMost(availW - lp.leftMargin); newH = (baseH + (ev.rawY - downY) / scale).toInt().coerceIn(minH, (availH * 0.9f).toInt()).coerceAtMost(availH - extraHeight.toInt() - lp.topMargin); target.scaleX = newW.toFloat() / baseW.coerceAtLeast(1); target.scaleY = newH.toFloat() / baseH.coerceAtLeast(1); true }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { target.scaleX = 1f; target.scaleY = 1f; if (newW != baseW || newH != baseH) { setFloatingSize(context, newW, newH); KeyboardSwitcher.getInstance().reloadKeyboard() }; true }
+                MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); downX = ev.rawX; downY = ev.rawY; baseW = Settings.getValues().mFloatingWidth; baseH = actualFloatingHeight; lastW = baseW; lastH = baseH; setResizeBorderHighlight(target, true); true }
+                MotionEvent.ACTION_MOVE -> { val w = (baseW + (ev.rawX - downX)).toInt().coerceIn(minW, (availW * 0.95f).toInt()).coerceAtMost(availW - lp.leftMargin); val h = (baseH + (ev.rawY - downY)).toInt().coerceIn(minH, (availH * 0.9f).toInt()).coerceAtMost(availH - extraHeight.toInt() - lp.topMargin); if (kotlin.math.abs(w - lastW) >= 6 || kotlin.math.abs(h - lastH) >= 6) { lastW = w; lastH = h; setFloatingSize(context, w, h); KeyboardSwitcher.getInstance().reloadKeyboard() }; true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { setResizeBorderHighlight(target, false); true }
                 else -> false
             }
         }

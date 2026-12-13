@@ -501,6 +501,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             }
             val wordInfo = suggestedWords.getInfo(tag)
             listener.pickSuggestionManually(wordInfo)
+            if (pinnedKeys.childCount > 0) { clear(); updateKeys() }
         }
     }
 
@@ -737,7 +738,14 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
 
     private fun applyHidePinnedState(hasSugg: Boolean) {
-        if (!isHidePinnedOnSuggEnabled() || isDedicatedRowEnabled()) return
+        if (isDedicatedRowEnabled()) return
+        if (pinnedKeys.childCount > 0) {
+            pinnedKeys.isVisible = !hasSugg
+            toolbarContainer.isGone = true
+            suggestionsStrip.isVisible = hasSugg
+            return
+        }
+        if (!isHidePinnedOnSuggEnabled()) return
         val tk = Settings.getValues().mToolbarMode == ToolbarMode.TOOLBAR_KEYS
         pinnedKeys.isGone = hasSugg || tk
         toolbarContainer.isGone = hasSugg || !tk

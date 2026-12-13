@@ -328,7 +328,7 @@ final class SuggestionStripLayoutHelper {
             return layoutPunctuationsAndReturnStartIndexOfMoreSuggestions(punc, stripView);
         }
 
-        final boolean isDedicated = isDedicatedRowEnabled();
+        final boolean isDedicated = isDedicatedRowEnabled() || isHidePinnedOnSuggEnabled();
         final int activeSuggestionsCount = getActiveSuggestionsCount();
         final int wordCountToShow = suggestedWords.getWordCountToShow();
         final int startIndexOfMoreSuggestions = setupWordViewsAndReturnStartIndexOfMoreSuggestions(
@@ -439,12 +439,20 @@ final class SuggestionStripLayoutHelper {
         ViewLayoutUtils.placeViewAt(debugInfoView, x - infoWidth, 0, infoWidth, debugInfoView.getMeasuredHeight());
     }
 
+    private boolean isHidePinnedOnSuggEnabled() {
+        return KtxKt.prefs(mContext).getBoolean(Defaults.KEY_HIDE_PINNED_ON_SUGG, Defaults.PREF_HIDE_PINNED_ON_SUGG);
+    }
+
     private boolean isDedicatedRowEnabled() {
         return KtxKt.prefs(mContext).getBoolean(
                 Defaults.KEY_DEDICATED_SUGGESTIONS_ROW, Defaults.PREF_DEDICATED_SUGGESTIONS_ROW);
     }
 
     private int getActiveSuggestionsCount() {
+        if (isHidePinnedOnSuggEnabled() && !isDedicatedRowEnabled()) {
+            int c = KtxKt.prefs(mContext).getInt(Defaults.KEY_HIDE_PINNED_SUGG_COUNT, Defaults.PREF_HIDE_PINNED_SUGG_COUNT);
+            return Math.max(1, Math.min(c, mWordViews.size()));
+        }
         if (!isDedicatedRowEnabled()) {
             return mSuggestionsCountInStrip;
         }
@@ -483,7 +491,7 @@ final class SuggestionStripLayoutHelper {
                 mDebugInfoViews.get(positionInStrip).setText(null);
             }
         }
-        final boolean isDedicated = isDedicatedRowEnabled();
+        final boolean isDedicated = isDedicatedRowEnabled() || isHidePinnedOnSuggEnabled();
         final int centerPos = maxSuggestionInStrip / 2;
         final int typedPosWhenAutoCorrect = Math.max(0, centerPos - 1);
         int count = 0;

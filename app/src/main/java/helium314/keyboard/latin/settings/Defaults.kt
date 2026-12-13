@@ -172,7 +172,7 @@ object Defaults {
     const val PREF_SELECTED_SUBTYPE = ""
     const val PREF_URL_DETECTION = false
     const val PREF_DONT_SHOW_MISSING_DICTIONARY_DIALOG = false
-    const val PREF_TOOLBAR_MODE = "EXPANDABLE"
+    const val PREF_TOOLBAR_MODE = "TOOLBAR_KEYS"
     const val PREF_TOOLBAR_HIDING_GLOBAL = true
     const val PREF_TOOLBAR_SWIPE_DOWN_TO_HIDE = false
     const val PREF_QUICK_PIN_TOOLBAR_KEYS = false
@@ -224,7 +224,11 @@ object Defaults {
     const val KEY_DEDICATED_SUGGESTIONS_ROW_COUNT = "pref_dedicated_suggestions_row_count"
     const val PREF_DEDICATED_SUGGESTIONS_ROW_COUNT = 3 // palabras (1 a 10)
     const val KEY_BOTTOM_NAV_BAR_HEIGHT = "pref_bottom_nav_bar_height"
-    const val PREF_BOTTOM_NAV_BAR_HEIGHT = 65 // porcentaje (0% a 100%)
+    const val PREF_BOTTOM_NAV_BAR_HEIGHT = 65
+    const val KEY_HIDE_PINNED_ON_SUGG = "pref_hide_pinned_on_sugg"
+    const val PREF_HIDE_PINNED_ON_SUGG = false
+    const val KEY_HIDE_PINNED_SUGG_COUNT = "pref_hide_pinned_sugg_count"
+    const val PREF_HIDE_PINNED_SUGG_COUNT = 4 // porcentaje (0% a 100%)
 }
 
 

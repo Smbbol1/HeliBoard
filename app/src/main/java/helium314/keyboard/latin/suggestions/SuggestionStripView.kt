@@ -190,6 +190,10 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         updateKeys()
     }
 
+    private fun isHidePinnedOnSuggEnabled(): Boolean = context.prefs().getBoolean(Defaults.KEY_HIDE_PINNED_ON_SUGG, Defaults.PREF_HIDE_PINNED_ON_SUGG)
+
+    fun onSuggestionPickedRestoreToolbar() { if (isHidePinnedOnSuggEnabled()) { clear(); updateKeys() } }
+
     private fun isDedicatedRowEnabled(): Boolean =
         context.prefs().getBoolean(Defaults.KEY_DEDICATED_SUGGESTIONS_ROW, Defaults.PREF_DEDICATED_SUGGESTIONS_ROW)
 
@@ -384,6 +388,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         val hasWords = !suggestions.isEmpty() && suggestions.wordCountToShow > 0
         updateDedicatedStripVisibility(hasWords)
         updateKeys()
+        applyHidePinnedState(hasWords)
     }
 
     fun setExternalSuggestionView(view: View?, addCloseButton: Boolean) {
@@ -726,8 +731,17 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         }
         isExternalSuggestionVisible = false
         fitFloatingToolbarKeysIfNeeded()
+        applyHidePinnedState(!suggestedWords.isEmpty() && suggestedWords.wordCountToShow > 0 && !isDedicatedRowEnabled())
     }
 
+
+    private fun applyHidePinnedState(hasSugg: Boolean) {
+        if (!isHidePinnedOnSuggEnabled() || isDedicatedRowEnabled()) return
+        val tk = Settings.getValues().mToolbarMode == ToolbarMode.TOOLBAR_KEYS
+        pinnedKeys.isGone = hasSugg || tk
+        toolbarContainer.isGone = hasSugg || !tk
+        suggestionsStrip.isVisible = hasSugg
+    }
 
     private fun addKeyToPinnedKeys(pinnedKey: ToolbarKey) {
         val original = toolbar.findViewWithTag<ImageButton>(pinnedKey) ?: return

@@ -27,7 +27,9 @@ fun PersonalSettingsScreen(
             Defaults.KEY_DEDICATED_SUGGESTIONS_ROW,
             Defaults.KEY_DEDICATED_SUGGESTIONS_ROW_HEIGHT,
             Defaults.KEY_DEDICATED_SUGGESTIONS_ROW_COUNT,
-            Defaults.KEY_BOTTOM_NAV_BAR_HEIGHT
+            Defaults.KEY_BOTTOM_NAV_BAR_HEIGHT,
+            Defaults.KEY_HIDE_PINNED_ON_SUGG,
+            Defaults.KEY_HIDE_PINNED_SUGG_COUNT
         )
     )
 }
@@ -138,7 +140,9 @@ fun createPersonalSettings(context: Context) = listOf(
             range = 0f..100f,
             stepSize = 1
         )
-    }
+    },
+    Setting(context, Defaults.KEY_HIDE_PINNED_ON_SUGG, R.string.ime_settings) { setting -> SwitchPreference(name = "Ocultar teclas fijas al sugerir", key = setting.key, default = Defaults.PREF_HIDE_PINNED_ON_SUGG, description = "Oculta las teclas fijas al haber sugerencias y las restaura al elegir una (normal y flotante)") },
+    Setting(context, Defaults.KEY_HIDE_PINNED_SUGG_COUNT, R.string.ime_settings) { setting -> SliderPreference(name = "Numero de sugerencias al ocultar teclas fijas", key = setting.key, default = Defaults.PREF_HIDE_PINNED_SUGG_COUNT, description = { c -> if (c == 1) "1 sugerencia" else "$c sugerencias" }, range = 1f..5f, stepSize = 1) }
 )
 
 

@@ -1400,6 +1400,8 @@ public class LatinIME extends InputMethodService implements
         InputTransaction completeInputTransaction = mInputLogic.onPickSuggestionManually(
                 mSettings.getCurrent(), suggestionInfo, mKeyboardSwitcher.getKeyboardCapsMode(), mHandler);
         updateStateAfterInputTransaction(completeInputTransaction);
+        if (hasSuggestionStripView()) mSuggestionStripView.onSuggestionPickedRestoreToolbar();
+        if (hasSuggestionStripView()) mSuggestionStripView.onSuggestionPickedRestoreToolbar();
     }
 
     /**

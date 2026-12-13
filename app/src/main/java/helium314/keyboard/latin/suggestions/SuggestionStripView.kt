@@ -139,6 +139,8 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         LinearLayout.LayoutParams.MATCH_PARENT
     )
 
+    private var suggestedWords = SuggestedWords.emptyInstance
+
     init {
         val colors = Settings.getValues().mColors
 
@@ -307,7 +309,6 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
 
     private lateinit var listener: Listener
-    private var suggestedWords = SuggestedWords.emptyInstance
     private var startIndexOfMoreSuggestions = 0
     private var isExternalSuggestionVisible = false // Required to disable the more suggestions if other suggestions are visible
     private val layoutHelper = SuggestionStripLayoutHelper(context, attrs, defStyle, wordViews, dividerViews, debugInfoViews)

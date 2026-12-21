@@ -36,6 +36,8 @@ object FloatingKeyboardUtils {
     private val windowFrame = Rect()
     private var extraHeight = 0f
     private var isCompactFloating = false
+        isVerticalFloating = false
+    private var isVerticalFloating = false
 
     @JvmStatic
     var isFloatingPinned = false
@@ -59,7 +61,7 @@ object FloatingKeyboardUtils {
         val (x, y) = readPosition(
 
             view.context,
-            windowFrame.right - windowFrame.left - Settings.getValues().mFloatingWidth,
+            windowFrame.right - windowFrame.left - (if (isVerticalFloating) ViewGroup.LayoutParams.WRAP_CONTENT else Settings.getValues().mFloatingWidth),
             windowFrame.bottom - windowFrame.top - extraHeight.toInt() - actualFloatingHeight
         )
         if (DebugFlags.DEBUG_ENABLED)
@@ -90,7 +92,7 @@ object FloatingKeyboardUtils {
                     .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS)
                 val anchorX = lp.leftMargin
                 val anchorY = lp.topMargin
-                isCompactFloating = !isCompactFloating
+                isCompactFloating = !isCompactFloating; isVerticalFloating = false
                 savePosition(context, anchorX, anchorY)
                 setFloating(view)
                 KeyboardSwitcher.getInstance().updateSoftInputWindowLayoutParameters()
@@ -98,6 +100,7 @@ object FloatingKeyboardUtils {
             }
         }
 
+        setupVerticalToggle(view, lp)
         view.findViewById<ImageView>(R.id.enter_floating_handle)?.apply {
             Settings.getValues().mColors.setColor(this, ColorType.TOOL_BAR_KEY)
             setOnClickListener {
@@ -129,7 +132,7 @@ object FloatingKeyboardUtils {
 
         if (view.findViewById<View>(R.id.float_handle_container)?.isVisible == true)
             return
-        view.findViewById<View>(R.id.float_handle_container)?.isVisible = true
+        syncVerticalDock(view)
         view.findViewById<ImageView>(R.id.drag_handle)?.setDragListener(view)
         view.findViewById<ImageView>(R.id.resize_handle)?.setResizeListener(lp)
         view.findViewById<View>(R.id.suggestions_strip_toolbar_key)?.setLongPressDragListener(view)
@@ -153,6 +156,7 @@ object FloatingKeyboardUtils {
         setFloatingActiveFocus(view, true)
         view.findViewById<View>(R.id.keyboard_view_wrapper)?.isGone = Settings.getInstance().readShowToolbarOnly()
         view.findViewById<View>(R.id.float_handle_container)?.isGone = true
+        view.findViewById<View>(R.id.vertical_float_dock)?.isGone = true
         view.findViewById<View>(R.id.suggestions_strip_toolbar_key)?.apply {
             setOnLongClickListener(null)
             setOnTouchListener(null)
@@ -246,8 +250,8 @@ object FloatingKeyboardUtils {
         val lp = view.layoutParams as ViewGroup.MarginLayoutParams
         setOnTouchListener { _, ev ->
             val sv = Settings.getValues()
-            val maxX = (windowFrame.width() - sv.mFloatingWidth).coerceAtLeast(0).toFloat()
-            val maxY = (windowFrame.height() - extraHeight - actualFloatingHeight).coerceAtLeast(0f)
+            val curW = if (isVerticalFloating && view.width > 0) view.width else sv.mFloatingWidth; val maxX = (windowFrame.width() - curW).coerceAtLeast(0).toFloat()
+            val curH = if (isVerticalFloating && view.height > 0) view.height.toFloat() else extraHeight + actualFloatingHeight; val maxY = (windowFrame.height() - curH).coerceAtLeast(0f)
             when (ev.action) {
                 MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); downX = ev.rawX; downY = ev.rawY; baseX = lp.leftMargin.toFloat(); baseY = lp.topMargin.toFloat(); curX = baseX; curY = baseY; true }
                 MotionEvent.ACTION_MOVE -> { curX = (baseX + ev.rawX - downX).coerceIn(0f, maxX); curY = (baseY + ev.rawY - downY).coerceIn(0f, maxY); view.translationX = curX - baseX; view.translationY = curY - baseY; true }
@@ -344,4 +348,18 @@ object FloatingKeyboardUtils {
             }
             return Settings.getValues().mFloatingHeight
         }
+
+    private fun makeVerticalIcon(r: Resources): android.graphics.drawable.Drawable { val d = android.graphics.drawable.GradientDrawable(); d.setColor(-1); d.cornerRadius = 2.dpToPx(r).toFloat(); d.setSize(4.dpToPx(r), 18.dpToPx(r)); return d }
+
+    private fun setupVerticalToggle(v: View, lp: ViewGroup.MarginLayoutParams) { v.findViewById<ImageView>(R.id.vertical_keys_handle)?.apply { setImageDrawable(makeVerticalIcon(resources)); Settings.getValues().mColors.setColor(this, ColorType.TOOL_BAR_KEY); setOnClickListener { val ax = lp.leftMargin; val ay = lp.topMargin; isVerticalFloating = !isVerticalFloating; isCompactFloating = false; savePosition(context, ax, ay); setFloating(v); KeyboardSwitcher.getInstance().updateSoftInputWindowLayoutParameters(); v.post { val c = v.layoutParams as? ViewGroup.MarginLayoutParams ?: return@post; c.leftMargin = ax; c.topMargin = ay; v.layoutParams = c } } } }
+
+    private fun syncVerticalDock(v: View) { val dock = v.findViewById<View>(R.id.vertical_float_dock) ?: return; v.findViewById<View>(R.id.strip_container)?.isGone = isVerticalFloating; v.findViewById<View>(R.id.keyboard_view_wrapper)?.isGone = isVerticalFloating || Settings.getInstance().readShowToolbarOnly(); v.findViewById<View>(R.id.float_handle_container)?.isGone = isVerticalFloating; dock.isVisible = isVerticalFloating; if (isVerticalFloating) buildVerticalColumns(v) }
+
+    private fun fillColActions(v: View, col: ViewGroup) { col.removeAllViews(); val sz = 36.dpToPx(v.resources); val ids = listOf(R.id.suggestions_strip_toolbar_key, R.id.pinned_keys, R.id.toolbar); val btns = ArrayList<ImageButton>(); ids.forEach { id -> val g = v.findViewById<View>(id); if (g is ImageButton && g.isVisible) btns.add(g) else if (g is ViewGroup && g.isVisible) for (k in 0 until g.childCount) { val c = g.getChildAt(k); if (c is ImageButton && c.isVisible) btns.add(c) } }; btns.forEach { src -> val b = ImageButton(v.context); b.setImageDrawable(src.drawable?.constantState?.newDrawable()?.mutate()); b.background = null; b.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER; val pd = 6.dpToPx(v.resources); b.setPadding(pd, pd, pd, pd); b.setOnClickListener { src.performClick() }; b.setOnLongClickListener { src.performLongClick() }; col.addView(b, ViewGroup.LayoutParams(sz, sz)) } }
+
+    private fun fillColNumbers(v: View, col: ViewGroup) { col.removeAllViews(); val sz = 36.dpToPx(v.resources); val c = Settings.getValues().mColors.get(ColorType.KEY_TEXT); val kw = v.findViewById<helium314.keyboard.latin.KeyboardWrapperView>(R.id.keyboard_view_wrapper); listOf("1","2","3","4","5","6","7","8","9","0").forEach { d -> val tv = android.widget.TextView(v.context); tv.text = d; tv.setTextColor(c); tv.textSize = 15f; tv.gravity = android.view.Gravity.CENTER; tv.setOnClickListener { kw?.keyboardActionListener?.onCodeInput(d[0].code, 0, 0, false) }; col.addView(tv, ViewGroup.LayoutParams(sz, sz)) }; val del = ImageView(v.context); del.scaleType = ImageView.ScaleType.FIT_CENTER; val pd = 6.dpToPx(v.resources); del.setPadding(pd, pd, pd, pd); setupDeleteHandle(del, v); col.addView(del, ViewGroup.LayoutParams(sz, sz)) }
+
+    private fun fillColControls(v: View, col: ViewGroup) { col.removeAllViews(); val sz = 36.dpToPx(v.resources); val pd = 6.dpToPx(v.resources); val ids = listOf(R.id.toggle_keys_handle, R.id.vertical_keys_handle, R.id.drag_handle, R.id.enter_floating_handle, R.id.delete_floating_handle, R.id.pin_floating_handle, R.id.exit_floating_handle); ids.forEach { id -> val s = v.findViewById<ImageView>(id) ?: return@forEach; if (!s.isVisible && id != R.id.vertical_keys_handle) return@forEach; val iv = ImageView(v.context); iv.setImageDrawable(s.drawable?.constantState?.newDrawable()?.mutate()); iv.scaleType = ImageView.ScaleType.FIT_CENTER; iv.setPadding(pd, pd, pd, pd); if (id == R.id.drag_handle) iv.setDragListener(v) else if (id == R.id.delete_floating_handle) setupDeleteHandle(iv, v) else iv.setOnClickListener { s.performClick() }; col.addView(iv, ViewGroup.LayoutParams(sz, sz)) } }
+
+    private fun buildVerticalColumns(v: View) { v.findViewById<ViewGroup>(R.id.vfloat_col_actions)?.let { fillColActions(v, it) }; v.findViewById<ViewGroup>(R.id.vfloat_col_numbers)?.let { fillColNumbers(v, it) }; v.findViewById<ViewGroup>(R.id.vfloat_col_controls)?.let { fillColControls(v, it) } }
 }

@@ -94,6 +94,7 @@
             android:layout_height="@dimen/config_floating_handle_height"
             android:src="@drawable/ic_dpad_up"
             android:contentDescription="Ocultar o mostrar teclas"/>
+        <ImageView android:id="@+id/vertical_keys_handle" android:layout_weight="1" android:layout_width="wrap_content" android:layout_height="@dimen/config_floating_handle_height"/>
         <ImageView
             android:id="@+id/drag_handle"
             android:layout_weight="1"
@@ -130,6 +131,11 @@
             android:padding="2dp"
             android:scaleType="fitCenter"
             android:contentDescription="Salir de ventana flotante" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/vertical_float_dock" android:orientation="horizontal" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content">
+        <LinearLayout android:id="@+id/vfloat_col_actions" android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        <LinearLayout android:id="@+id/vfloat_col_numbers" android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        <LinearLayout android:id="@+id/vfloat_col_controls" android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
     </LinearLayout>
 </LinearLayout>
 

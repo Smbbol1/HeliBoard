@@ -39,8 +39,6 @@ object FloatingKeyboardUtils {
     private var isVerticalFloating = false
     private var isResizeMode = false
     private var swapFirstId = 0
-    private var isResizeMode = false
-    private var swapFirstId = 0
 
     @JvmStatic
     var isFloatingPinned = false

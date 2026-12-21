@@ -129,8 +129,6 @@ object FloatingKeyboardUtils {
             }
         }
 
-        if (view.findViewById<View>(R.id.float_handle_container)?.isVisible == true)
-            return
         syncVerticalDock(view)
         view.findViewById<ImageView>(R.id.drag_handle)?.setDragListener(view)
         view.findViewById<ImageView>(R.id.resize_handle)?.setResizeListener(lp)

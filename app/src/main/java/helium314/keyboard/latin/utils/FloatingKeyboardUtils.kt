@@ -36,7 +36,9 @@ object FloatingKeyboardUtils {
     private val windowFrame = Rect()
     private var extraHeight = 0f
     private var isCompactFloating = false
-    private var isVerticalFloating = false; isResizeMode = false; swapFirstId = 0
+    private var isVerticalFloating = false
+    private var isResizeMode = false
+    private var swapFirstId = 0
     private var isResizeMode = false
     private var swapFirstId = 0
 

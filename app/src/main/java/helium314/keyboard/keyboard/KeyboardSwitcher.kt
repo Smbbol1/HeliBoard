@@ -245,7 +245,7 @@ class KeyboardSwitcher private constructor() {
                 val xy = FloatingKeyboardUtils.readPosition(themeContext, Int.MAX_VALUE, Int.MAX_VALUE)
                 touchLeft = xy.first
                 touchTop = xy.second
-                touchRight = touchLeft + (if (FloatingKeyboardUtils.isVerticalMode()) FloatingKeyboardUtils.getVerticalWidth(mThemeContext.resources) else Settings.getValues().mFloatingWidth)
+                touchRight = touchLeft + (if (FloatingKeyboardUtils.isVerticalMode()) FloatingKeyboardUtils.getVerticalWidth(android.content.res.Resources.getSystem()) else Settings.getValues().mFloatingWidth)
                 touchBottom = touchTop + inputHeight
             }
             outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION

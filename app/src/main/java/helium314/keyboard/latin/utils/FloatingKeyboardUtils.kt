@@ -62,12 +62,12 @@ object FloatingKeyboardUtils {
         val (x, y) = readPosition(
 
             view.context,
-            windowFrame.right - windowFrame.left - (if (isVerticalFloating) ViewGroup.LayoutParams.WRAP_CONTENT else Settings.getValues().mFloatingWidth),
+            windowFrame.right - windowFrame.left - (if (isVerticalFloating) getVerticalWidth(view.resources) else Settings.getValues().mFloatingWidth),
             windowFrame.bottom - windowFrame.top - extraHeight.toInt() - actualFloatingHeight
         )
         if (DebugFlags.DEBUG_ENABLED)
             Log.d(TAG, "place floating view at $x, $y, width ${Settings.getValues().mFloatingWidth}, height $actualFloatingHeight")
-        ViewLayoutUtils.placeViewAt(view, x, y, Settings.getValues().mFloatingWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
+        ViewLayoutUtils.placeViewAt(view, x, y, if (isVerticalFloating) getVerticalWidth(view.resources) else Settings.getValues().mFloatingWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
         applyFloatingRoundedCorners(view, true)
                 val showExitBtn = view.context.prefs().getBoolean(Defaults.KEY_FLOATING_EXIT_BUTTON, Defaults.PREF_FLOATING_EXIT_BUTTON)
         view.findViewById<ImageView>(R.id.exit_floating_handle)?.apply {

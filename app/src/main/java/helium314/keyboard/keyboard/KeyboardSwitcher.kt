@@ -242,10 +242,18 @@ class KeyboardSwitcher private constructor() {
             var touchRight = visibleKeyboardView.width
             var touchBottom = inputHeight + EXTENDED_TOUCHABLE_REGION_HEIGHT // Extend touchable region below the keyboard.
             if (Settings.getValues().mIsFloatingKeyboard) {
+                val f = inputView.keyboardFrame
+            if (f.width > 0 && f.height > 0) {
+                touchLeft = f.left
+                touchTop = f.top
+                touchRight = f.right
+                touchBottom = f.bottom
+            } else {
                 val xy = FloatingKeyboardUtils.readPosition(themeContext, Int.MAX_VALUE, Int.MAX_VALUE)
                 touchLeft = xy.first
                 touchTop = xy.second
                 touchRight = touchLeft + (if (FloatingKeyboardUtils.isVerticalMode()) FloatingKeyboardUtils.getVerticalWidth(android.content.res.Resources.getSystem()) else Settings.getValues().mFloatingWidth)
+            }
                 touchBottom = touchTop + inputHeight
             }
             outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION

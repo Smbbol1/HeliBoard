@@ -43,6 +43,7 @@ import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.SettingsValues
 import helium314.keyboard.latin.settings.setFloatingKeyboardEnabled
 import helium314.keyboard.latin.utils.CapsModeUtils
+import helium314.keyboard.latin.utils.FloatingDiagnostics
 import helium314.keyboard.latin.utils.FloatingKeyboardUtils
 import helium314.keyboard.latin.utils.FoldableUtils.isFolded
 import helium314.keyboard.latin.utils.LanguageOnSpacebarUtils
@@ -243,11 +244,12 @@ class KeyboardSwitcher private constructor() {
             var touchBottom = inputHeight + EXTENDED_TOUCHABLE_REGION_HEIGHT // Extend touchable region below the keyboard.
             if (Settings.getValues().mIsFloatingKeyboard) {
                 val f = inputView.keyboardFrame
+            val loc = IntArray(2); f.getLocationInWindow(loc)
             if (f.width > 0 && f.height > 0) {
-                touchLeft = f.left
-                touchTop = f.top
-                touchRight = f.right
-                touchBottom = f.bottom
+                touchLeft = loc[0]
+                touchTop = loc[1]
+                touchRight = loc[0] + f.width
+                touchBottom = loc[1] + f.height
             } else {
                 val xy = FloatingKeyboardUtils.readPosition(themeContext, Int.MAX_VALUE, Int.MAX_VALUE)
                 touchLeft = xy.first
@@ -258,6 +260,7 @@ class KeyboardSwitcher private constructor() {
             }
             outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION
             outInsets.touchableRegion.set(touchLeft, touchTop, touchRight, touchBottom)
+            FloatingDiagnostics.setTouchBounds(touchLeft, touchTop, touchRight, touchBottom)
         }
 
 

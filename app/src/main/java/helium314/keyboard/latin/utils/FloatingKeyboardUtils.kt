@@ -132,7 +132,9 @@ object FloatingKeyboardUtils {
         }
 
         syncVerticalDock(view)
+        view.post { KeyboardSwitcher.getInstance().updateSoftInputWindowLayoutParameters() }
         view.findViewById<ImageView>(R.id.drag_handle)?.setDragListener(view)
+        view.findViewById<ImageView>(R.id.drag_handle)?.setOnLongClickListener { FloatingDiagnostics.exportReport(context, view.rootView?.findViewById(R.id.main_keyboard_frame), "compact=$isCompactFloating vert=$isVerticalFloating resize=$isResizeMode pin=$isFloatingPinned"); true }
         setupEdgeResizeMode(view, lp); setupBottomHandleSwap(view)
         view.findViewById<View>(R.id.suggestions_strip_toolbar_key)?.setLongPressDragListener(view)
     }
@@ -381,7 +383,7 @@ object FloatingKeyboardUtils {
         var bx = 0
         var by = 0
         val tol = 26.dpToPx(v.resources).toFloat()
-        f.setOnTouchListener { _, ev ->
+        f.setOnTouchListener { _, ev -> FloatingDiagnostics.logTouch(ev, f, "frame");
             if (!isResizeMode) return@setOnTouchListener false
             val loc = IntArray(2)
             f.getLocationOnScreen(loc)
@@ -479,10 +481,7 @@ object FloatingKeyboardUtils {
                     if (swapFirstId != 0 && ev.action == MotionEvent.ACTION_UP) {
                         swapTwoHandles(v, bar, swapFirstId, old.id)
                         true
-                    } else {
-                        if (ev.action == MotionEvent.ACTION_UP) old.performClick()
-                        true
-                    }
+                    } else false
                 }
             }
         }

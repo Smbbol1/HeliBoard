@@ -242,7 +242,7 @@ class KeyboardSwitcher private constructor() {
             var touchTop = if (isShowingPopupKeysPanel) 0 else visibleTopY
             var touchRight = visibleKeyboardView.width
             var touchBottom = inputHeight + EXTENDED_TOUCHABLE_REGION_HEIGHT // Extend touchable region below the keyboard.
-            if (Settings.getValues().mIsFloatingKeyboard) {
+            if (Settings.getValues().mIsFloatingKeyboard && helium314.keyboard.latin.utils.FloatingKeyboardUtils.isInteractingFloating) { touchLeft = 0; touchTop = 0; touchRight = inputView.root.width; touchBottom = inputView.root.height } else if (Settings.getValues().mIsFloatingKeyboard) {
                 val f = inputView.keyboardFrame
             val loc = IntArray(2); f.getLocationInWindow(loc)
             if (f.width > 0 && f.height > 0) {

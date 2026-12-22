@@ -39,6 +39,7 @@ object FloatingKeyboardUtils {
     private var isVerticalFloating = false
     private var isResizeMode = false
     private var swapFirstId = 0
+    @JvmField var isInteractingFloating = false
 
     @JvmStatic
     var isFloatingPinned = false
@@ -52,6 +53,7 @@ object FloatingKeyboardUtils {
 
     @JvmStatic
     fun setFloating(view: View?) {
+        if (isInteractingFloating) return
         val lp = view?.layoutParams as? ViewGroup.MarginLayoutParams ?: return
         view.getWindowVisibleDisplayFrame(windowFrame)
         val navBarBottom = ViewCompat.getRootWindowInsets(view)
@@ -135,7 +137,7 @@ object FloatingKeyboardUtils {
         view.post { KeyboardSwitcher.getInstance().updateSoftInputWindowLayoutParameters() }
         view.findViewById<ImageView>(R.id.drag_handle)?.setDragListener(view)
         view.findViewById<ImageView>(R.id.drag_handle)?.setOnLongClickListener { FloatingDiagnostics.exportReport(view.context, view.rootView?.findViewById(R.id.main_keyboard_frame), "compact=$isCompactFloating vert=$isVerticalFloating resize=$isResizeMode pin=$isFloatingPinned"); true }
-        setupEdgeResizeMode(view, lp); setupBottomHandleSwap(view)
+        setupEdgeResizeMode(view, lp); view.findViewById<ImageView>(R.id.resize_handle)?.setResizeListener(lp); setupBottomHandleSwap(view)
         view.findViewById<View>(R.id.suggestions_strip_toolbar_key)?.setLongPressDragListener(view)
     }
 
@@ -251,12 +253,12 @@ object FloatingKeyboardUtils {
         val lp = view.layoutParams as ViewGroup.MarginLayoutParams
         setOnTouchListener { _, ev ->
             val sv = Settings.getValues()
-            val curW = if (isVerticalFloating && view.width > 0) view.width else sv.mFloatingWidth; val maxX = (windowFrame.width() - curW).coerceAtLeast(0).toFloat()
+            view.getWindowVisibleDisplayFrame(windowFrame); val curW = if (isVerticalFloating && view.width > 0) view.width else sv.mFloatingWidth; val maxX = (windowFrame.width() - curW).coerceAtLeast(0).toFloat()
             val curH = if (isVerticalFloating && view.height > 0) view.height.toFloat() else extraHeight + actualFloatingHeight; val maxY = (windowFrame.height() - curH).coerceAtLeast(0f)
             when (ev.action) {
-                MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); downX = ev.rawX; downY = ev.rawY; baseX = lp.leftMargin.toFloat(); baseY = lp.topMargin.toFloat(); curX = baseX; curY = baseY; true }
-                MotionEvent.ACTION_MOVE -> { curX = (baseX + ev.rawX - downX).coerceIn(0f, maxX); curY = (baseY + ev.rawY - downY).coerceIn(0f, maxY); view.translationX = curX - baseX; view.translationY = curY - baseY; true }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { lp.leftMargin = curX.toInt(); lp.topMargin = curY.toInt(); view.translationX = 0f; view.translationY = 0f; view.layoutParams = lp; savePosition(context, lp.leftMargin, lp.topMargin); true }
+                MotionEvent.ACTION_DOWN -> { isInteractingFloating = true; parent?.requestDisallowInterceptTouchEvent(true); downX = ev.rawX; downY = ev.rawY; baseX = lp.leftMargin.toFloat(); baseY = lp.topMargin.toFloat(); curX = baseX; curY = baseY; true }
+                MotionEvent.ACTION_MOVE -> { curX = (baseX + ev.rawX - downX).coerceIn(0f, maxX); curY = (baseY + ev.rawY - downY).coerceIn(0f, maxY); view.translationX = 0f; view.translationY = 0f; lp.leftMargin = curX.toInt(); lp.topMargin = curY.toInt(); view.layoutParams = lp; KeyboardSwitcher.getInstance().updateSoftInputWindowLayoutParameters(); true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { isInteractingFloating = false; lp.leftMargin = curX.toInt(); lp.topMargin = curY.toInt(); view.translationX = 0f; view.translationY = 0f; view.layoutParams = lp; savePosition(context, lp.leftMargin, lp.topMargin); true }
                 else -> false
             }
         }
@@ -271,9 +273,9 @@ object FloatingKeyboardUtils {
             val minW = (minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) * 0.2).toInt().coerceAtLeast(200)
             val minH = (minW * 0.75).toInt()
             when (ev.action) {
-                MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); downX = ev.rawX; downY = ev.rawY; baseW = Settings.getValues().mFloatingWidth; baseH = actualFloatingHeight; lastW = baseW; lastH = baseH; setResizeBorderHighlight(target, true); true }
-                MotionEvent.ACTION_MOVE -> { val w = (baseW + (ev.rawX - downX)).toInt().coerceIn(minW, (availW * 0.95f).toInt()).coerceAtMost(availW - lp.leftMargin); val h = (baseH + (ev.rawY - downY)).toInt().coerceIn(minH, (availH * 0.9f).toInt()).coerceAtMost(availH - extraHeight.toInt() - lp.topMargin); if (kotlin.math.abs(w - lastW) >= 6 || kotlin.math.abs(h - lastH) >= 6) { lastW = w; lastH = h; setFloatingSize(context, w, h); KeyboardSwitcher.getInstance().reloadKeyboard() }; true }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { setResizeBorderHighlight(target, false); true }
+                MotionEvent.ACTION_DOWN -> { isInteractingFloating = true; parent?.requestDisallowInterceptTouchEvent(true); downX = ev.rawX; downY = ev.rawY; baseW = Settings.getValues().mFloatingWidth; baseH = actualFloatingHeight; lastW = baseW; lastH = baseH; setResizeBorderHighlight(target, true); true }
+                MotionEvent.ACTION_MOVE -> { val w = (baseW + (ev.rawX - downX)).toInt().coerceIn(minW, (availW * 0.95f).toInt()).coerceAtMost(availW - lp.leftMargin); val rawH = (baseH - (ev.rawY - downY)).toInt().coerceIn(minH, (availH - extraHeight.toInt()).coerceAtLeast(minH)); val maxTop = (availH - extraHeight.toInt() - rawH).coerceAtLeast(0); val newTop = (lp.topMargin + (lastH - rawH)).coerceIn(0, maxTop); if (kotlin.math.abs(w - lastW) >= 6 || kotlin.math.abs(rawH - lastH) >= 6) { lastW = w; lastH = rawH; lp.topMargin = newTop; lp.width = w; target.layoutParams = lp; setFloatingSize(context, w, rawH); KeyboardSwitcher.getInstance().reloadKeyboard(); KeyboardSwitcher.getInstance().updateSoftInputWindowLayoutParameters() }; true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { isInteractingFloating = false; savePosition(context, lp.leftMargin, lp.topMargin); setResizeBorderHighlight(target, false); true }
                 else -> false
             }
         }
@@ -393,7 +395,7 @@ object FloatingKeyboardUtils {
                 MotionEvent.ACTION_DOWN -> {
                     mask = (if (lx <= tol) 1 else if (lx >= f.width - tol) 2 else 0) or
                            (if (ly <= tol) 4 else if (ly >= f.height - tol) 8 else 0)
-                    if (mask == 0) return@setOnTouchListener false
+                    if (mask == 0) return@setOnTouchListener false; isInteractingFloating = true
                     f.parent?.requestDisallowInterceptTouchEvent(true)
                     dx0 = ev.rawX
                     dy0 = ev.rawY
@@ -409,7 +411,7 @@ object FloatingKeyboardUtils {
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    val h = mask != 0
+                    val h = mask != 0; isInteractingFloating = false
                     mask = 0
                     h
                 }
@@ -475,7 +477,7 @@ object FloatingKeyboardUtils {
                 }
                 true
             }
-            if (item.id != R.id.drag_handle && item.id != R.id.delete_floating_handle) {
+            if (item.id != R.id.drag_handle && item.id != R.id.delete_floating_handle && item.id != R.id.resize_handle) {
                 val old = item
                 old.setOnTouchListener { _, ev ->
                     if (swapFirstId != 0 && ev.action == MotionEvent.ACTION_UP) {

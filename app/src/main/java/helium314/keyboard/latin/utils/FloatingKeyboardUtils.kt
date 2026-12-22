@@ -266,16 +266,16 @@ object FloatingKeyboardUtils {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun View.setResizeListener(lp: ViewGroup.MarginLayoutParams) {
-        var downX = 0f; var downY = 0f; var baseW = 0; var baseH = 0; var lastW = 0; var lastH = 0
+        var downX = 0f; var downY = 0f; var baseW = 0; var baseH = 0; var baseLeft = 0; var lastW = 0; var lastH = 0
         val target = parent?.parent as? View ?: rootView
         setOnTouchListener { _, ev ->
             val availW = windowFrame.width(); val availH = windowFrame.height()
             val minW = (minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) * 0.2).toInt().coerceAtLeast(200)
             val minH = (minW * 0.75).toInt()
             when (ev.action) {
-                MotionEvent.ACTION_DOWN -> { isInteractingFloating = true; parent?.requestDisallowInterceptTouchEvent(true); downX = ev.rawX; downY = ev.rawY; baseW = Settings.getValues().mFloatingWidth; baseH = actualFloatingHeight; lastW = baseW; lastH = baseH; setResizeBorderHighlight(target, true); true }
-                MotionEvent.ACTION_MOVE -> { val w = (baseW + (ev.rawX - downX)).toInt().coerceIn(minW, (availW * 0.95f).toInt()).coerceAtMost(availW - lp.leftMargin); val rawH = (baseH - (ev.rawY - downY)).toInt().coerceIn(minH, (availH - extraHeight.toInt()).coerceAtLeast(minH)); val maxTop = (availH - extraHeight.toInt() - rawH).coerceAtLeast(0); val newTop = (lp.topMargin + (lastH - rawH)).coerceIn(0, maxTop); if (kotlin.math.abs(w - lastW) >= 6 || kotlin.math.abs(rawH - lastH) >= 6) { lastW = w; lastH = rawH; lp.topMargin = newTop; lp.width = w; target.layoutParams = lp; setFloatingSize(context, w, rawH); KeyboardSwitcher.getInstance().reloadKeyboard(); KeyboardSwitcher.getInstance().updateSoftInputWindowLayoutParameters() }; true }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { isInteractingFloating = false; savePosition(context, lp.leftMargin, lp.topMargin); setResizeBorderHighlight(target, false); true }
+                MotionEvent.ACTION_DOWN -> { isInteractingFloating = true; parent?.requestDisallowInterceptTouchEvent(true); downX = ev.rawX; downY = ev.rawY; baseW = Settings.getValues().mFloatingWidth; baseH = actualFloatingHeight; baseLeft = lp.leftMargin; lastW = baseW; lastH = baseH; setResizeBorderHighlight(target, true); true }
+                MotionEvent.ACTION_MOVE -> { val maxW = (availW * 0.95f).toInt().coerceAtLeast(minW); val w = (baseW - (ev.rawX - downX)).toInt().coerceIn(minW, maxW); val newLeft = (baseLeft + (baseW - w)).coerceIn(0, (availW - w).coerceAtLeast(0)); val rawH = (baseH - (ev.rawY - downY)).toInt().coerceIn(minH, (availH - extraHeight.toInt()).coerceAtLeast(minH)); val maxTop = (availH - extraHeight.toInt() - rawH).coerceAtLeast(0); val newTop = (lp.topMargin + (lastH - rawH)).coerceIn(0, maxTop); if (kotlin.math.abs(w - lastW) >= 6 || kotlin.math.abs(rawH - lastH) >= 6) { lastW = w; lastH = rawH; lp.leftMargin = newLeft; lp.topMargin = newTop; lp.width = w; target.layoutParams = lp; setFloatingSize(context, w, rawH); KeyboardSwitcher.getInstance().reloadKeyboard(); KeyboardSwitcher.getInstance().updateSoftInputWindowLayoutParameters() }; true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { isInteractingFloating = false; savePosition(context, lp.leftMargin, lp.topMargin); setResizeBorderHighlight(target, false); setFloating(target); true }
                 else -> false
             }
         }

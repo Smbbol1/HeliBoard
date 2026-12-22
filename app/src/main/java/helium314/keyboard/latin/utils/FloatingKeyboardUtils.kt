@@ -134,7 +134,7 @@ object FloatingKeyboardUtils {
         syncVerticalDock(view)
         view.post { KeyboardSwitcher.getInstance().updateSoftInputWindowLayoutParameters() }
         view.findViewById<ImageView>(R.id.drag_handle)?.setDragListener(view)
-        view.findViewById<ImageView>(R.id.drag_handle)?.setOnLongClickListener { FloatingDiagnostics.exportReport(context, view.rootView?.findViewById(R.id.main_keyboard_frame), "compact=$isCompactFloating vert=$isVerticalFloating resize=$isResizeMode pin=$isFloatingPinned"); true }
+        view.findViewById<ImageView>(R.id.drag_handle)?.setOnLongClickListener { FloatingDiagnostics.exportReport(view.context, view.rootView?.findViewById(R.id.main_keyboard_frame), "compact=$isCompactFloating vert=$isVerticalFloating resize=$isResizeMode pin=$isFloatingPinned"); true }
         setupEdgeResizeMode(view, lp); setupBottomHandleSwap(view)
         view.findViewById<View>(R.id.suggestions_strip_toolbar_key)?.setLongPressDragListener(view)
     }

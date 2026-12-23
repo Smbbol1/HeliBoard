@@ -169,6 +169,80 @@ object FloatingKeyboardUtils {
         setupControls(frame, lp, availW, availH, extraH, minW, maxW, minBodyH, maxBodyH)
     }
 
+    @JvmStatic
+    @SuppressLint("ClickableViewAccessibility")
+    fun setFloating(view: View?) {
+        if (isInteractingFloating) return
+        val root = view?.rootView ?: return
+        val frame = root.findViewById<View>(R.id.main_keyboard_frame) ?: return
+        val lp = frame.layoutParams as? FrameLayout.LayoutParams ?: return
+        val context = frame.context
+        val sv = Settings.getValues()
+
+        root.getWindowVisibleDisplayFrame(windowFrame)
+        val navBottom = ViewCompat.getRootWindowInsets(root)
+            ?.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.systemGestures())?.bottom ?: 0
+
+        val availW = windowFrame.width().coerceAtLeast(300)
+        val availH = (windowFrame.height() - navBottom).coerceAtLeast(300)
+        val density = frame.resources.displayMetrics.density
+
+        val bar = frame.findViewById<View>(R.id.float_handle_container)
+        val dock = frame.findViewById<View>(R.id.vertical_float_dock)
+        val kbWrapper = frame.findViewById<View>(R.id.keyboard_view_wrapper)
+        val strip = frame.findViewById<View>(R.id.strip_container)
+
+        bar?.isVisible = !verticalMode
+        dock?.isVisible = verticalMode
+        kbWrapper?.isVisible = !verticalMode
+        strip?.isVisible = !verticalMode && !compactMode
+
+        val handleH = frame.resources.getDimensionPixelSize(R.dimen.config_floating_handle_height)
+        val stripH = if (strip?.isVisible == true) frame.resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_height) else 0
+        val extraH = if (verticalMode) 0 else (handleH + stripH)
+
+        val minW = (180 * density).toInt()
+        val maxW = (availW * 0.95f).toInt().coerceAtLeast(minW)
+        val targetW = if (verticalMode) getVerticalWidth(frame.resources) else sv.mFloatingWidth.coerceIn(minW, maxW)
+
+        val minBodyH = (if (compactMode) 48 * density else 140 * density).toInt()
+        val maxBodyH = (availH - extraH).coerceAtLeast(minBodyH)
+        val targetBodyH = if (compactMode) minBodyH else sv.mFloatingHeight.coerceIn(minBodyH, maxBodyH)
+        val totalH = (targetBodyH + extraH).coerceAtMost(availH)
+
+        val maxX = (availW - targetW).coerceAtLeast(0)
+        val maxY = (availH - totalH).coerceAtLeast(0)
+
+        val (x, y) = if (!hasCenteredThisSession) {
+            hasCenteredThisSession = true
+            val cx = maxX / 2
+            val cy = maxY / 2
+            savePosition(context, cx, cy)
+            cx to cy
+        } else {
+            val (sx, sy) = readPosition(context, maxX / 2, maxY / 2)
+            sx.coerceIn(0, maxX) to sy.coerceIn(0, maxY)
+        }
+
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.width = targetW
+        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+        lp.setMargins(x, y, 0, 0)
+        frame.layoutParams = lp
+
+        val radius = 14f * density
+        frame.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: Outline) {
+                outline.setRoundRect(0, 0, v.width, v.height, radius)
+            }
+        }
+        frame.clipToOutline = true
+        sv.mColors.setColor(frame, ColorType.MAIN_BACKGROUND)
+        setFloatingActiveFocus(frame, true)
+
+        setupControls(frame, lp, availW, availH, extraH, minW, maxW, minBodyH, maxBodyH)
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun setupControls(
         frame: View,

@@ -55,6 +55,16 @@ public final class InputView extends FrameLayout {
         ViewKt.doOnNextLayout(this, this::onNextLayout);
     }
 
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (Settings.getValues().mIsFloatingKeyboard) {
+            int h = MeasureSpec.getSize(heightMeasureSpec);
+            if (h <= 0) h = getResources().getDisplayMetrics().heightPixels;
+            heightMeasureSpec = MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY);
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+    }
+
     public void setKeyboardTopPadding(final int keyboardTopPadding) {
         mKeyboardTopPaddingForwarder.setKeyboardTopPadding(keyboardTopPadding);
     }
@@ -130,7 +140,7 @@ public final class InputView extends FrameLayout {
                 ? 0
                 : Math.max(1, Math.round(rawBottom * (pct / 100f)));
 
-        setBackground(null); setPadding(getPaddingLeft(), getPaddingTop(), getPaddingRight(), 0); View f=findViewById(R.id.main_keyboard_frame); if(f!=null&&f.getLayoutParams() instanceof MarginLayoutParams){MarginLayoutParams m=(MarginLayoutParams)f.getLayoutParams(); if(m.bottomMargin!=scaledBottom){m.bottomMargin=scaledBottom; f.setLayoutParams(m); f.post(this::requestLayout);}}
+        setBackground(null); setPadding(getPaddingLeft(), getPaddingTop(), getPaddingRight(), 0); View f=findViewById(R.id.main_keyboard_frame); if(!Settings.getValues().mIsFloatingKeyboard&&f!=null&&f.getLayoutParams() instanceof MarginLayoutParams){MarginLayoutParams m=(MarginLayoutParams)f.getLayoutParams(); if(m.bottomMargin!=scaledBottom){m.bottomMargin=scaledBottom; f.setLayoutParams(m); f.post(this::requestLayout);}}
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             final Insets sys = insets.getInsets(WindowInsets.Type.systemBars());

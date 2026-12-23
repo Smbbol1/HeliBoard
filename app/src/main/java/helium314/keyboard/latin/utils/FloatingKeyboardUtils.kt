@@ -185,14 +185,13 @@ object FloatingKeyboardUtils {
         val dragBtn = frame.findViewById<ImageView>(R.id.drag_handle)
         val resizeBtn = frame.findViewById<ImageView>(R.id.resize_handle)
         val toggleBtn = frame.findViewById<ImageView>(R.id.toggle_keys_handle)
-        val vertBtn = frame.findViewById<ImageView>(R.id.vertical_keys_handle)
         val enterBtn = frame.findViewById<ImageView>(R.id.enter_floating_handle)
         val delBtn = frame.findViewById<ImageView>(R.id.delete_floating_handle)
         val pinBtn = frame.findViewById<ImageView>(R.id.pin_floating_handle)
         val exitBtn = frame.findViewById<ImageView>(R.id.exit_floating_handle)
 
         val sv = Settings.getValues()
-        listOfNotNull(dragBtn, resizeBtn, toggleBtn, vertBtn, enterBtn, delBtn, pinBtn, exitBtn).forEach {
+        listOfNotNull(dragBtn, resizeBtn, toggleBtn, enterBtn, delBtn, pinBtn, exitBtn).forEach {
             sv.mColors.setColor(it, ColorType.KEY_ICON)
         }
 
@@ -294,12 +293,6 @@ object FloatingKeyboardUtils {
             compactMode = !compactMode
             KeyboardLayoutSet.onSystemLocaleChanged()
             KeyboardSwitcher.getInstance().reloadKeyboard()
-            setFloating(frame)
-        }
-
-        vertBtn?.setImageDrawable(KeyboardIconsSet.instance.getNewDrawable(KeyboardIconsSet.NAME_SHIFT_KEY, context))
-        vertBtn?.setOnClickListener {
-            verticalMode = !verticalMode
             setFloating(frame)
         }
 

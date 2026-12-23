@@ -39,7 +39,7 @@ object FloatingKeyboardUtils {
     private var isVerticalFloating = false
     private var isResizeMode = false
     private var swapFirstId = 0
-    @JvmField var isInteractingFloating = false
+    @JvmField var isInteractingFloating = false; private var hasCenteredThisSession = false
 
     @JvmStatic
     var isFloatingPinned = false
@@ -61,12 +61,7 @@ object FloatingKeyboardUtils {
         val bottomSafetyMargin = navBarBottom.coerceAtLeast(8.dpToPx(view.resources))
         windowFrame.bottom = (windowFrame.bottom - bottomSafetyMargin).coerceAtLeast(windowFrame.top + 1)
         extraHeight = getSuggestionStripHeight(view) + getFloatingHandleHeight(view.resources)
-        val (x, y) = readPosition(
-
-            view.context,
-            windowFrame.right - windowFrame.left - (if (isVerticalFloating) getVerticalWidth(view.resources) else Settings.getValues().mFloatingWidth),
-            windowFrame.bottom - windowFrame.top - extraHeight.toInt() - actualFloatingHeight
-        )
+        val maxX0 = (windowFrame.right - windowFrame.left - (if (isVerticalFloating) getVerticalWidth(view.resources) else Settings.getValues().mFloatingWidth)).coerceAtLeast(0); val maxY0 = (windowFrame.bottom - windowFrame.top - extraHeight.toInt() - actualFloatingHeight).coerceAtLeast(0); val (x, y) = if (!hasCenteredThisSession) { hasCenteredThisSession = true; val cx = maxX0 / 2; val cy = maxY0 / 2; savePosition(view.context, cx, cy); cx to cy } else { readPosition(view.context, maxX0 / 2, maxY0 / 2) }
         if (DebugFlags.DEBUG_ENABLED)
             Log.d(TAG, "place floating view at $x, $y, width ${Settings.getValues().mFloatingWidth}, height $actualFloatingHeight")
         ViewLayoutUtils.placeViewAt(view, x, y, if (isVerticalFloating) getVerticalWidth(view.resources) else Settings.getValues().mFloatingWidth, ViewGroup.LayoutParams.WRAP_CONTENT)

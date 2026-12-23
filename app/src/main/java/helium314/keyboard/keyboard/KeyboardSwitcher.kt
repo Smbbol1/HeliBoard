@@ -325,6 +325,8 @@ class KeyboardSwitcher private constructor() {
 
     fun updateSoftInputWindowLayoutParameters() = latinIME.updateSoftInputWindowLayoutParameters(inputView?.root)
 
+    fun sendFloatingKeyCode(code: Int) { if (::latinIME.isInitialized) latinIME.mKeyboardActionListener.onCodeInput(code, 0, 0, false) }
+
 
     private fun setMainKeyboardFrame(settingsValues: SettingsValues, toggleState: KeyboardSwitchState) {
         val inputView = inputView ?: return
